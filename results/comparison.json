@@ -1,0 +1,50 @@
+{
+  "models": [
+    {
+      "model": "YOLO11s detector (640 px)",
+      "params_M": 9.5,
+      "top1": 0.9245,
+      "top5": 0.93875,
+      "brand": 0.968875,
+      "box_AP": 0.8637824102785076,
+      "ms": 11.644300073385239,
+      "train_h": 6.061638888888889,
+      "epochs": 80
+    },
+    {
+      "model": "ViT-B/16 classifier (224 px, vit_b16_cars)",
+      "params_M": 85.948611,
+      "top1": 0.859749972820282,
+      "top5": 0.9653750061988831,
+      "brand": 0.924625,
+      "box_AP": null,
+      "ms": 5.650100007187575,
+      "train_h": 3.74559754980935,
+      "epochs": 20
+    },
+    {
+      "model": "ViT-B/16 classifier (384 px, vit_b16_384_improved)",
+      "params_M": 86.240451,
+      "top1": 0.9143750071525574,
+      "top5": 0.987500011920929,
+      "brand": 0.970375,
+      "box_AP": null,
+      "ms": 5.235700053162873,
+      "train_h": 0.9034129373894797,
+      "epochs": 30
+    }
+  ],
+  "agreement": {
+    "images": 8000,
+    "both_correct": 7060,
+    "only_yolo_correct": 336,
+    "only_vit_correct": 255,
+    "both_wrong": 349,
+    "both_wrong_same_class": 226,
+    "oracle_top1": 0.956375,
+    "yolo_errors_right_brand": 0.5877483443708609,
+    "vit_errors_right_brand": 0.654014598540146,
+    "mcnemar_chi2": 10.829103214890017,
+    "mcnemar_p": 0.000999170201577559
+  }
+}

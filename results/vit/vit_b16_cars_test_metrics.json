@@ -1,0 +1,42 @@
+{
+  "model": "google/vit-base-patch16-224",
+  "crop": "full",
+  "img_size": 224,
+  "params_M": 85.948611,
+  "best_val_top1": 0.8633744716644287,
+  "test_top1": 0.859749972820282,
+  "test_top5": 0.9653750061988831,
+  "test_brand_accuracy": 0.924625,
+  "ms_per_image_batch1_median": 5.650100007187575,
+  "train_hours": 3.74559754980935,
+  "num_test_images": 8000,
+  "settings": {
+    "RUN_NAME": "vit_b16_cars",
+    "MODEL_ID": "google/vit-base-patch16-224",
+    "IMG_SIZE": 224,
+    "CROP": "full",
+    "EPOCHS": 20,
+    "BATCH": 32,
+    "LR": 5e-05,
+    "HEAD_LR_MULT": 10,
+    "WEIGHT_DECAY": 0.05,
+    "WARMUP_EPOCHS": 1,
+    "LABEL_SMOOTHING": 0.1,
+    "WORKERS": 4,
+    "SEED": 0,
+    "MAX_STEPS": null
+  },
+  "environment": {
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "torch": "2.14.1+cu130",
+    "cuda_available": true,
+    "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU",
+    "gpu_memory_gb": 7.93,
+    "cuda_runtime": "13.0",
+    "cudnn": 92400,
+    "transformers": "5.25.1",
+    "ultralytics": "8.4.226",
+    "numpy": "2.4.6"
+  }
+}

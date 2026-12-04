@@ -1,0 +1,553 @@
+{
+  "summary": {
+    "AP": 0.8637824102785076,
+    "AP50": 0.9149248995508769,
+    "AP75": 0.908919183108301,
+    "top1_accuracy": 0.9245,
+    "top5_accuracy": 0.93875,
+    "brand_accuracy": 0.968875,
+    "images_without_detection": 2,
+    "best_f1_point": {
+      "threshold": 0.49544,
+      "precision": 0.934176891615542,
+      "recall": 0.913625,
+      "f1": 0.9237866531850355,
+      "false_positives_per_image": 0.064375
+    },
+    "median_ms": 11.644300073385239,
+    "num_images": 8000
+  },
+  "errors_same_family_share": 0.26578073089701,
+  "errors_same_brand_share": 0.5897009966777409,
+  "by_country": [
+    {
+      "country": "Sweden",
+      "classes": 3,
+      "AP": 93.8,
+      "top1": 97.6
+    },
+    {
+      "country": "South Korea",
+      "classes": 12,
+      "AP": 90.8,
+      "top1": 95.6
+    },
+    {
+      "country": "Japan",
+      "classes": 28,
+      "AP": 89.6,
+      "top1": 94.1
+    },
+    {
+      "country": "USA",
+      "classes": 81,
+      "AP": 86.4,
+      "top1": 92.4
+    },
+    {
+      "country": "UK",
+      "classes": 18,
+      "AP": 85.9,
+      "top1": 92.6
+    },
+    {
+      "country": "Italy",
+      "classes": 10,
+      "AP": 84.6,
+      "top1": 92.4
+    },
+    {
+      "country": "Germany",
+      "classes": 39,
+      "AP": 84.0,
+      "top1": 90.3
+    },
+    {
+      "country": "Netherlands",
+      "classes": 2,
+      "AP": 75.4,
+      "top1": 84.7
+    },
+    {
+      "country": "France",
+      "classes": 2,
+      "AP": 73.4,
+      "top1": 79.0
+    }
+  ],
+  "by_body": [
+    {
+      "body_coarse": "SUV",
+      "classes": 34,
+      "AP": 91.2,
+      "top1": 95.8
+    },
+    {
+      "body_coarse": "Hatchback",
+      "classes": 13,
+      "AP": 89.3,
+      "top1": 93.3
+    },
+    {
+      "body_coarse": "Unspecified",
+      "classes": 16,
+      "AP": 88.9,
+      "top1": 94.7
+    },
+    {
+      "body_coarse": "Sedan",
+      "classes": 46,
+      "AP": 88.1,
+      "top1": 93.5
+    },
+    {
+      "body_coarse": "Pickup",
+      "classes": 17,
+      "AP": 85.8,
+      "top1": 91.2
+    },
+    {
+      "body_coarse": "Convertible",
+      "classes": 26,
+      "AP": 85.7,
+      "top1": 92.8
+    },
+    {
+      "body_coarse": "Coupe",
+      "classes": 25,
+      "AP": 81.8,
+      "top1": 88.6
+    },
+    {
+      "body_coarse": "Wagon",
+      "classes": 6,
+      "AP": 77.1,
+      "top1": 87.9
+    },
+    {
+      "body_coarse": "Van / Minivan",
+      "classes": 12,
+      "AP": 76.1,
+      "top1": 84.2
+    }
+  ],
+  "by_make": [
+    {
+      "make": "Land Rover",
+      "classes": 2,
+      "AP": 98.5,
+      "top1": 100.0
+    },
+    {
+      "make": "McLaren",
+      "classes": 1,
+      "AP": 96.9,
+      "top1": 100.0
+    },
+    {
+      "make": "Plymouth",
+      "classes": 1,
+      "AP": 96.3,
+      "top1": 100.0
+    },
+    {
+      "make": "Mazda",
+      "classes": 1,
+      "AP": 95.8,
+      "top1": 97.2
+    },
+    {
+      "make": "Infiniti",
+      "classes": 2,
+      "AP": 95.7,
+      "top1": 97.0
+    },
+    {
+      "make": "Scion",
+      "classes": 1,
+      "AP": 95.1,
+      "top1": 100.0
+    },
+    {
+      "make": "Buick",
+      "classes": 4,
+      "AP": 94.6,
+      "top1": 96.9
+    },
+    {
+      "make": "smart",
+      "classes": 1,
+      "AP": 94.6,
+      "top1": 100.0
+    },
+    {
+      "make": "Fisker",
+      "classes": 1,
+      "AP": 94.4,
+      "top1": 97.7
+    },
+    {
+      "make": "Volvo",
+      "classes": 3,
+      "AP": 93.8,
+      "top1": 97.6
+    },
+    {
+      "make": "Porsche",
+      "classes": 1,
+      "AP": 92.5,
+      "top1": 95.3
+    },
+    {
+      "make": "Volkswagen",
+      "classes": 3,
+      "AP": 92.5,
+      "top1": 95.3
+    },
+    {
+      "make": "FIAT",
+      "classes": 2,
+      "AP": 92.4,
+      "top1": 100.0
+    },
+    {
+      "make": "Ford",
+      "classes": 12,
+      "AP": 91.4,
+      "top1": 97.0
+    },
+    {
+      "make": "Daewoo",
+      "classes": 1,
+      "AP": 91.3,
+      "top1": 95.6
+    },
+    {
+      "make": "Mitsubishi",
+      "classes": 1,
+      "AP": 90.8,
+      "top1": 97.9
+    },
+    {
+      "make": "Hyundai",
+      "classes": 11,
+      "AP": 90.7,
+      "top1": 95.6
+    },
+    {
+      "make": "Nissan",
+      "classes": 4,
+      "AP": 90.7,
+      "top1": 97.7
+    },
+    {
+      "make": "Eagle",
+      "classes": 1,
+      "AP": 90.4,
+      "top1": 93.5
+    },
+    {
+      "make": "Isuzu",
+      "classes": 1,
+      "AP": 90.4,
+      "top1": 97.5
+    },
+    {
+      "make": "Cadillac",
+      "classes": 3,
+      "AP": 90.2,
+      "top1": 99.2
+    },
+    {
+      "make": "Suzuki",
+      "classes": 4,
+      "AP": 90.0,
+      "top1": 93.4
+    },
+    {
+      "make": "Mercedes-Benz",
+      "classes": 6,
+      "AP": 89.7,
+      "top1": 97.9
+    },
+    {
+      "make": "Ferrari",
+      "classes": 4,
+      "AP": 89.0,
+      "top1": 92.6
+    },
+    {
+      "make": "Jeep",
+      "classes": 5,
+      "AP": 88.8,
+      "top1": 94.5
+    },
+    {
+      "make": "Lincoln",
+      "classes": 1,
+      "AP": 88.8,
+      "top1": 97.4
+    },
+    {
+      "make": "Chrysler",
+      "classes": 6,
+      "AP": 88.6,
+      "top1": 94.7
+    },
+    {
+      "make": "Toyota",
+      "classes": 4,
+      "AP": 88.6,
+      "top1": 94.0
+    },
+    {
+      "make": "MINI",
+      "classes": 1,
+      "AP": 87.9,
+      "top1": 94.4
+    },
+    {
+      "make": "Honda",
+      "classes": 4,
+      "AP": 87.8,
+      "top1": 91.2
+    },
+    {
+      "make": "BMW",
+      "classes": 13,
+      "AP": 87.5,
+      "top1": 94.3
+    },
+    {
+      "make": "Dodge",
+      "classes": 15,
+      "AP": 87.2,
+      "top1": 93.1
+    },
+    {
+      "make": "Acura",
+      "classes": 6,
+      "AP": 86.0,
+      "top1": 90.8
+    },
+    {
+      "make": "Tesla",
+      "classes": 1,
+      "AP": 85.4,
+      "top1": 97.4
+    },
+    {
+      "make": "GMC",
+      "classes": 5,
+      "AP": 85.3,
+      "top1": 91.4
+    },
+    {
+      "make": "Aston Martin",
+      "classes": 4,
+      "AP": 85.0,
+      "top1": 91.6
+    },
+    {
+      "make": "AM General",
+      "classes": 1,
+      "AP": 84.8,
+      "top1": 97.7
+    },
+    {
+      "make": "Bentley",
+      "classes": 6,
+      "AP": 83.9,
+      "top1": 89.2
+    },
+    {
+      "make": "HUMMER",
+      "classes": 2,
+      "AP": 83.4,
+      "top1": 89.1
+    },
+    {
+      "make": "Rolls-Royce",
+      "classes": 3,
+      "AP": 81.1,
+      "top1": 90.5
+    },
+    {
+      "make": "Geo",
+      "classes": 1,
+      "AP": 81.0,
+      "top1": 90.9
+    },
+    {
+      "make": "Maybach",
+      "classes": 1,
+      "AP": 80.5,
+      "top1": 89.7
+    },
+    {
+      "make": "Chevrolet",
+      "classes": 22,
+      "AP": 79.8,
+      "top1": 85.9
+    },
+    {
+      "make": "Jaguar",
+      "classes": 1,
+      "AP": 78.3,
+      "top1": 100.0
+    },
+    {
+      "make": "Lamborghini",
+      "classes": 4,
+      "AP": 76.3,
+      "top1": 88.4
+    },
+    {
+      "make": "Audi",
+      "classes": 14,
+      "AP": 75.4,
+      "top1": 81.2
+    },
+    {
+      "make": "Spyker",
+      "classes": 2,
+      "AP": 75.4,
+      "top1": 84.7
+    },
+    {
+      "make": "Bugatti",
+      "classes": 2,
+      "AP": 73.4,
+      "top1": 79.0
+    }
+  ],
+  "weakest_classes": [
+    {
+      "name": "Chevrolet Express Van 2007",
+      "AP": 12.8,
+      "top1": 20.0
+    },
+    {
+      "name": "Chevrolet Express Cargo Van 2007",
+      "AP": 42.4,
+      "top1": 65.5
+    },
+    {
+      "name": "Audi TT Hatchback 2011",
+      "AP": 48.6,
+      "top1": 55.0
+    },
+    {
+      "name": "Audi S5 Coupe 2012",
+      "AP": 55.7,
+      "top1": 64.3
+    },
+    {
+      "name": "Audi 100 Sedan 1994",
+      "AP": 60.3,
+      "top1": 65.0
+    },
+    {
+      "name": "Chevrolet Silverado 2500HD Regular Cab 2012",
+      "AP": 62.7,
+      "top1": 63.2
+    },
+    {
+      "name": "Bugatti Veyron 16.4 Convertible 2009",
+      "AP": 63.3,
+      "top1": 71.9
+    },
+    {
+      "name": "Dodge Sprinter Cargo Van 2009",
+      "AP": 64.7,
+      "top1": 66.7
+    },
+    {
+      "name": "Dodge Caliber Wagon 2012",
+      "AP": 65.7,
+      "top1": 70.0
+    },
+    {
+      "name": "Audi TTS Coupe 2012",
+      "AP": 66.1,
+      "top1": 73.8
+    }
+  ],
+  "top_confusions": [
+    {
+      "true": "Audi TT Hatchback 2011",
+      "pred": "Audi TTS Coupe 2012",
+      "count": 15
+    },
+    {
+      "true": "Chevrolet Express Van 2007",
+      "pred": "Chevrolet Express Cargo Van 2007",
+      "count": 14
+    },
+    {
+      "true": "Chevrolet Express Van 2007",
+      "pred": "GMC Savana Van 2012",
+      "count": 14
+    },
+    {
+      "true": "Dodge Sprinter Cargo Van 2009",
+      "pred": "Mercedes-Benz Sprinter Van 2012",
+      "count": 13
+    },
+    {
+      "true": "Audi S5 Coupe 2012",
+      "pred": "Audi A5 Coupe 2012",
+      "count": 13
+    },
+    {
+      "true": "Audi 100 Sedan 1994",
+      "pred": "Audi V8 Sedan 1994",
+      "count": 12
+    },
+    {
+      "true": "Dodge Caliber Wagon 2012",
+      "pred": "Dodge Caliber Wagon 2007",
+      "count": 12
+    },
+    {
+      "true": "Audi TTS Coupe 2012",
+      "pred": "Audi TT Hatchback 2011",
+      "count": 10
+    },
+    {
+      "true": "Chevrolet Silverado 2500HD Regular Cab 2012",
+      "pred": "Chevrolet Silverado 1500 Regular Cab 2012",
+      "count": 9
+    },
+    {
+      "true": "Audi TT RS Coupe 2012",
+      "pred": "Audi TT Hatchback 2011",
+      "count": 8
+    },
+    {
+      "true": "Chevrolet Tahoe Hybrid SUV 2012",
+      "pred": "Chevrolet Avalanche Crew Cab 2012",
+      "count": 7
+    },
+    {
+      "true": "BMW 6 Series Convertible 2007",
+      "pred": "BMW M6 Convertible 2010",
+      "count": 7
+    },
+    {
+      "true": "Spyker C8 Coupe 2009",
+      "pred": "Spyker C8 Convertible 2009",
+      "count": 7
+    },
+    {
+      "true": "Bugatti Veyron 16.4 Convertible 2009",
+      "pred": "Bugatti Veyron 16.4 Coupe 2009",
+      "count": 7
+    },
+    {
+      "true": "Chevrolet Express Cargo Van 2007",
+      "pred": "GMC Savana Van 2012",
+      "count": 6
+    }
+  ]
+}

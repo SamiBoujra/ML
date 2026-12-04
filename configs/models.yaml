@@ -1,0 +1,53 @@
+# Model zoo for the benchmark.
+# Weights are downloaded automatically on first use (HF Hub cache / Ultralytics cache).
+# Keep score_threshold low for mAP evaluation; visualisation scripts override it.
+
+defaults:
+  device: cuda
+  dtype: float32          # FP16 is studied separately in Phase 6
+  score_threshold: 0.0
+  max_detections: 300
+
+models:
+  # ---- closed-set reference (COCO-80 only) -------------------------------------------
+  yolo11s:
+    family: yolo
+    weights: yolo11s.pt
+    imgsz: 640
+
+  # ---- closed-set, fine-tuned by us on Stanford Cars (195 classes) --------------------
+  yolo11s_cars:
+    family: yolo
+    weights: outputs/train/yolo11s_cars/weights/best.pt
+    imgsz: 640
+
+  # ---- open-vocabulary ------------------------------------------------------------------
+  yolo_world_s:
+    family: yolo_world
+    weights: yolov8s-worldv2.pt
+    imgsz: 640
+
+  yolo_world_l:
+    family: yolo_world
+    weights: yolov8l-worldv2.pt
+    imgsz: 640
+
+  owlv2_base:
+    family: owlv2
+    weights: google/owlv2-base-patch16-ensemble   # 960x960 input
+    prompt_templates: ["a photo of a {}"]
+    use_objectness: false
+
+  owlv2_large:
+    family: owlv2
+    weights: google/owlv2-large-patch14-ensemble  # 1008x1008 input, memory-heavy
+    prompt_templates: ["a photo of a {}"]
+    use_objectness: false
+
+  gdino_tiny:
+    family: grounding_dino
+    weights: IDEA-Research/grounding-dino-tiny     # Swin-T backbone
+
+  gdino_base:
+    family: grounding_dino
+    weights: IDEA-Research/grounding-dino-base     # Swin-B backbone
