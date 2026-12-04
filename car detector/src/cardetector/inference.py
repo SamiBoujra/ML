@@ -11,15 +11,15 @@ import numpy as np
 import torch
 from tqdm import tqdm
 
-from ..data.datasets import CocoFormatDataset
-from ..detectors.base import Detector
+from .dataset import CocoFormatDataset
+from .detector import YoloDetector
 from .metrics import to_coco_results
 
 log = logging.getLogger(__name__)
 
 
 def run_inference(
-    detector: Detector,
+    detector: YoloDetector,
     dataset: CocoFormatDataset,
     vocabulary: Sequence[str] | None = None,
     transform: Callable[[np.ndarray, int], np.ndarray] | None = None,
@@ -27,11 +27,11 @@ def run_inference(
 ) -> tuple[list[dict], np.ndarray]:
     """Returns (COCO results, per-image inference times in ms).
 
-    * Image decoding (and the optional degradation `transform`, used in Phase 4) runs
-      in background threads so the GPU is not waiting on JPEG decoding.
-    * The timing covers ONLY detector.predict (pre-processing + forward + decoding),
-      bracketed by cuda.synchronize(). It is a by-product; the controlled latency
-      benchmark is a separate script (warm-up, fixed clocks, repeated runs).
+    * Image decoding (and the optional `transform`) runs in background threads so the
+      GPU is not waiting on JPEG decoding.
+    * The timing covers ONLY detector.predict (pre-processing + forward + NMS),
+      bracketed by cuda.synchronize(). It is a by-product of evaluation, not a
+      controlled latency benchmark.
     """
     vocabulary = list(vocabulary or dataset.vocabulary)
     category_ids = dataset.category_ids
@@ -46,7 +46,7 @@ def run_inference(
     with ThreadPoolExecutor(num_prefetch_workers) as pool:
         futures = pool.map(load, dataset.image_ids)  # ordered, bounded by executor queue
         for i, (image_id, image) in enumerate(
-            tqdm(zip(dataset.image_ids, futures), total=len(dataset), desc=detector.cfg.name, mininterval=5)
+            tqdm(zip(dataset.image_ids, futures), total=len(dataset), desc="YOLO inference", mininterval=5)
         ):
             sync()
             t0 = time.perf_counter()
@@ -55,5 +55,5 @@ def run_inference(
             times[i] = 1000 * (time.perf_counter() - t0)
             results.extend(to_coco_results(det, image_id, category_ids))
     log.info("%s on %s: %d detections, median %.1f ms/img (first image incl. warm-up: %.0f ms)",
-             detector.cfg.name, dataset.name, len(results), np.median(times), times[0])
+             detector.name, dataset.name, len(results), np.median(times), times[0])
     return results, times

@@ -5,9 +5,8 @@ import json
 import numpy as np
 import pytest
 
-from ovdbench.data.splits import OV_COCO_BASE, OV_COCO_NOVEL
-from ovdbench.detectors.base import Detections
-from ovdbench.eval.metrics import evaluate_coco, to_coco_results
+from cardetector.detector import Detections
+from cardetector.metrics import evaluate_coco, to_coco_results
 
 
 @pytest.fixture
@@ -37,9 +36,9 @@ def test_perfect_detections_give_ap_1(gt_file):
         {"image_id": 1, "category_id": 1, "bbox": [10, 10, 40, 40], "score": 0.9},
         {"image_id": 2, "category_id": 2, "bbox": [50, 50, 40, 40], "score": 0.8},
     ]
-    m = evaluate_coco(gt_file, results, [1, 2], groups={"novel": {2}})
+    m = evaluate_coco(gt_file, results, [1, 2])
     assert m["overall"]["AP"] == pytest.approx(1.0)
-    assert m["groups"]["novel"]["AP"] == pytest.approx(1.0)
+    assert m["per_class"][2]["AP"] == pytest.approx(1.0)
     op = m["operating_point"]["fixed"]
     assert op["precision"] == 1.0 and op["recall"] == 1.0 and op["false_positives_per_image"] == 0.0
 
@@ -59,6 +58,6 @@ def test_false_positive_and_threshold(gt_file):
     assert m["per_class"][2]["AP"] < 1.0                  # FP ranked above the TP
 
 
-def test_ov_coco_split_is_48_17_disjoint():
-    assert len(OV_COCO_BASE) == 48 and len(OV_COCO_NOVEL) == 17
-    assert not set(OV_COCO_BASE) & set(OV_COCO_NOVEL)
+def test_detections_validate_lengths():
+    with pytest.raises(ValueError):
+        Detections(np.zeros((2, 4)), np.zeros(3), np.zeros(2))

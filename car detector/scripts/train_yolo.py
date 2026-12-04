@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 RUN_NAME = "yolo11s_cars"                 # output folder name; use e.g. "smoke" for a test
 MODEL = "yolo11s.pt"                      # COCO-pretrained start point (transfer learning)
-DATA = ROOT / "data" / "stanford_cars" / "yolo" / "data.yaml"   # made by make_yolo_dataset.py
+DATA = ROOT / "data" / "stanford_cars" / "yolo" / "data.yaml"   # made by make_splits.py
 
 TRAIN_ARGS = dict(
     epochs=80,            # set to 1 for a quick test (~2 min)
@@ -53,12 +53,12 @@ def main() -> None:
             pass
 
     if not DATA.exists():
-        sys.exit(f"Dataset not found: {DATA}\nRun scripts/make_yolo_dataset.py first.")
+        sys.exit(f"Dataset not found: {DATA}\nRun scripts/make_splits.py first.")
 
     from tqdm import tqdm
     from ultralytics import YOLO
 
-    from ovdbench.utils.logging import environment_info, setup_logging
+    from cardetector.env import environment_info, setup_logging
 
     setup_logging()
     project = ROOT / "outputs" / "train"

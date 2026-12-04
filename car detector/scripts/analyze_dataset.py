@@ -1,7 +1,7 @@
 """Exploratory analysis of Stanford Cars: brands, models, body types, years, countries,
 class balance and box geometry.
 
-    python scripts/analyze_cars.py
+    python scripts/analyze_dataset.py
 Writes outputs/cars/: classes.csv, images.csv, summary.md and figures (*.png).
 """
 

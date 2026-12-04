@@ -1,7 +1,7 @@
 """Break down a model's Stanford Cars test results by brand, country and body type,
 and list the most frequent confusions.
 
-    python scripts/analyze_cars_results.py --model yolo11s_cars
+    python scripts/analyze_yolo_results.py --model yolo11s_cars
 
 Reads outputs/eval/stanford_cars_test/<model>/{metrics.json,detections.json}
 Writes outputs/cars/results_<model>.json and prints the tables.

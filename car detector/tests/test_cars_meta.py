@@ -1,6 +1,6 @@
 import pytest
 
-from ovdbench.data.cars_meta import parse_car_name
+from cardetector.cars_meta import parse_car_name
 
 
 @pytest.mark.parametrize("name,expected", [

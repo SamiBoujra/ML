@@ -1,6 +1,6 @@
 """Compare the fine-tuned YOLO11s detector and the fine-tuned ViT classifier on Stanford Cars test.
 
-HOW TO RUN: click "Run Python File" in VS Code (settings below), after train_yolo.py + evaluate.py
+HOW TO RUN: click "Run Python File" in VS Code (settings below), after train_yolo.py + evaluate_yolo.py
 and train_vit.py have produced their outputs.
 
 Both models are scored as classifiers on the same 8,000 test images (one car per image):
@@ -165,8 +165,6 @@ def main() -> None:
         f"outputs/train/{YOLO_RUN}/results.png": f"yolo/{YOLO_RUN}_train_curves.png",
         f"outputs/train/{YOLO_RUN}/confusion_matrix_normalized.png": f"yolo/{YOLO_RUN}_confusion_matrix.png",
         f"outputs/train/{YOLO_RUN}/val_batch0_pred.jpg": f"yolo/{YOLO_RUN}_val_predictions.jpg",
-        "outputs/tables/coco_val2017.md": "coco_zero_shot/coco_val2017.md",
-        "outputs/tables/coco_val2017.csv": "coco_zero_shot/coco_val2017.csv",
         "outputs/cars/summary.md": "dataset/stanford_cars_summary.md",
     }
     for run in VIT_RUNS:

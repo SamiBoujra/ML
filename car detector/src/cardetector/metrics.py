@@ -1,15 +1,9 @@
-"""Detection metrics on top of the official evaluators.
+"""Detection metrics on top of the official COCO evaluator (pycocotools).
 
-We never re-implement AP: COCO uses pycocotools' COCOeval and LVIS uses the official
-`lvis` package (federated evaluation: a detection of class c on an image is only
-judged if c is verified present or absent on that image). Our own code only
-*aggregates* their outputs (per-class AP, group AP) and adds operating-point metrics.
-
-Operating-point metrics (precision, recall, false positives per image) depend on a
-score threshold. Scores of different detectors are NOT calibrated against each other
-(a 0.3 from OWLv2 is not a 0.3 from YOLO), so we report two views:
-  * at a fixed threshold (simple, but favours some models), and
-  * at the threshold that maximises F1 for each model (fairer comparison).
+AP is never re-implemented: our code only aggregates COCOeval's outputs (per-class AP)
+and adds operating-point metrics (precision, recall, false positives per image), reported
+  * at a fixed score threshold, and
+  * at the threshold that maximises F1.
 """
 
 from __future__ import annotations
@@ -17,11 +11,11 @@ from __future__ import annotations
 import contextlib
 import io
 import logging
-from typing import Iterable, Sequence
+from typing import Sequence
 
 import numpy as np
 
-from ..detectors.base import Detections
+from .detector import Detections
 
 log = logging.getLogger(__name__)
 
@@ -41,14 +35,10 @@ def to_coco_results(det: Detections, image_id: int, category_ids: Sequence[int])
     return out
 
 
-# --------------------------------------------------------------------------------------
-# COCO
-# --------------------------------------------------------------------------------------
 def evaluate_coco(
     annotation_file: str,
     results: list[dict],
     image_ids: Sequence[int],
-    groups: dict[str, set[int]] | None = None,
     fixed_threshold: float = 0.3,
 ) -> dict:
     from pycocotools.coco import COCO
@@ -71,8 +61,6 @@ def evaluate_coco(
     metrics: dict = {"overall": {k: float(v) for k, v in zip(COCO_STAT_NAMES, E.stats)}}
     per_class = per_class_ap(E)
     metrics["per_class"] = per_class
-    for gname, cat_set in (groups or {}).items():
-        metrics.setdefault("groups", {})[gname] = group_ap(per_class, cat_set)
     metrics["operating_point"] = operating_point_metrics(E, len(image_ids), fixed_threshold)
     metrics["summary_text"] = summary.getvalue()
     return metrics
@@ -96,16 +84,6 @@ def per_class_ap(E) -> dict[int, dict]:
         out[int(cat_id)] = {"AP": ap, "AP50": ap50}
     return out
 
-
-def group_ap(per_class: dict[int, dict], cat_ids: Iterable[int]) -> dict:
-    vals = [per_class[c] for c in cat_ids if c in per_class]
-    if not vals:
-        return {"AP": float("nan"), "AP50": float("nan"), "num_classes": 0}
-    return {
-        "AP": float(np.mean([v["AP"] for v in vals])),
-        "AP50": float(np.mean([v["AP50"] for v in vals])),
-        "num_classes": len(vals),
-    }
 
 
 def operating_point_metrics(E, num_images: int, fixed_threshold: float, iou_index: int = 0) -> dict:
@@ -155,25 +133,3 @@ def operating_point_metrics(E, num_images: int, fixed_threshold: float, iou_inde
     best = int(np.argmax(f1))
     return {"iou": float(E.params.iouThrs[iou_index]), "num_gt": num_gt,
             "fixed": fixed, "best_f1": at(best, scores[best])}
-
-
-# --------------------------------------------------------------------------------------
-# LVIS
-# --------------------------------------------------------------------------------------
-def evaluate_lvis(annotation_file: str, results: list[dict], image_ids: Sequence[int],
-                  max_dets: int = 300) -> dict:
-    """Official LVIS evaluation (AP, AP50, AP75, APs/m/l, APr, APc, APf)."""
-    # lvis==0.5.3 (last release, 2020) uses `np.float`, removed in NumPy 1.24.
-    # Restoring the alias to the builtin float is exactly what NumPy did before removal:
-    # it changes no computation.
-    if not hasattr(np, "float"):
-        np.float = float  # type: ignore[attr-defined]
-    from lvis import LVIS, LVISEval, LVISResults
-
-    with contextlib.redirect_stdout(io.StringIO()):
-        gt = LVIS(str(annotation_file))
-        dt = LVISResults(gt, results, max_dets=max_dets)
-        E = LVISEval(gt, dt, iou_type="bbox")
-        E.params.img_ids = list(image_ids)
-        E.run()
-    return {"overall": {k: float(v) for k, v in E.get_results().items()}}

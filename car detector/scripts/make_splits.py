@@ -1,7 +1,7 @@
 """Export a COCO-format dataset to the Ultralytics YOLO layout, with a held-out
 validation split taken from TRAIN (the test split is never used for tuning).
 
-    python scripts/make_yolo_dataset.py --dataset stanford_cars --val-frac 0.15 --seed 0
+    python scripts/make_splits.py --dataset stanford_cars --val-frac 0.15 --seed 0
 
 Layout produced (images are hard links: no extra disk space on the same NTFS volume):
     data/<dataset>/yolo/images/{train,val,test}/*.jpg

@@ -14,7 +14,7 @@
       "f1": 0.9237866531850355,
       "false_positives_per_image": 0.064375
     },
-    "median_ms": 11.644300073385239,
+    "median_ms": 11.205999995581806,
     "num_images": 8000
   },
   "errors_same_family_share": 0.26578073089701,

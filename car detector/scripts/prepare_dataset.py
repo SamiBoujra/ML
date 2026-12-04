@@ -20,7 +20,7 @@ import pyarrow.parquet as pq
 from PIL import Image
 from tqdm import tqdm
 
-from ovdbench.data.cars_meta import parse_car_name
+from cardetector.cars_meta import parse_car_name
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "data" / "stanford_cars" / "parquet"

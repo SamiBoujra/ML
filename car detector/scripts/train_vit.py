@@ -184,7 +184,7 @@ def main() -> None:
     from tqdm import tqdm
     from transformers import AutoImageProcessor, AutoModelForImageClassification
 
-    from ovdbench.utils.logging import environment_info, setup_logging
+    from cardetector.env import environment_info, setup_logging
 
     setup_logging()
     import logging
