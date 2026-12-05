@@ -8,7 +8,8 @@ Both models are scored as classifiers on the same 8,000 test images (one car per
     ViT  top-1 = argmax of the classifier
 Then the per-image predictions are matched to see where the two models agree or disagree.
 
-Writes results/comparison.md, results/comparison.json and results/val_curves.png.
+Writes results/data/comparison.md and results/data/comparison.json, and copies the small result
+files of each run into results/data/ (outputs/ is not versioned). Figures: make_figures.py.
 """
 
 from __future__ import annotations
@@ -26,7 +27,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 YOLO_RUN = "yolo11s_cars"
 VIT_RUNS = ["vit_b16_cars", "vit_b16_384_improved"]   # the last one is used for the per-image comparison
-OUT = ROOT / "results"
+OUT = ROOT / "results" / "data"
+FIG = ROOT / "results" / "figures"
 # ======================================================================================
 
 
@@ -55,7 +57,8 @@ def load_vit(run: str) -> dict[str, dict]:
 
 
 def main() -> None:
-    OUT.mkdir(exist_ok=True)
+    OUT.mkdir(parents=True, exist_ok=True)
+    FIG.mkdir(parents=True, exist_ok=True)
     coco = json.loads((ROOT / "data/stanford_cars/annotations/test.json").read_text(encoding="utf-8"))
     cats = {c["id"]: c for c in coco["categories"]}
     make_of = {c["name"]: c["make"] for c in coco["categories"]}
@@ -136,40 +139,23 @@ def main() -> None:
     (OUT / "comparison.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print("\n".join(md))
 
-    # ---- validation curves ---------------------------------------------------------------
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    fig, ax = plt.subplots(figsize=(7, 4.2))
-    for run, color in zip(VIT_RUNS, ("#9aa5b1", "#1f6feb")):
-        with open(ROOT / "outputs/vit" / run / "history.csv") as f:
-            h = list(csv.DictReader(f))
-        ax.plot([int(r["epoch"]) for r in h], [100 * float(r["val_top1"]) for r in h],
-                marker="o", ms=3, color=color, label=f"ViT {run} (val top-1)")
-    ax.axhline(100 * rows[0]["top1"], color="#d1242f", ls="--", lw=1, label="YOLO11s (test top-1)")
-    ax.set_xlabel("epoch")
-    ax.set_ylabel("accuracy (%)")
-    ax.set_ylim(0, 100)
-    ax.grid(alpha=0.3)
-    ax.legend(loc="lower right", frameon=False)
-    ax.set_title("Stanford Cars: ViT validation top-1 per epoch")
-    fig.tight_layout()
-    fig.savefig(OUT / "val_curves.png", dpi=150)
-
     # ---- copy the small result files next to the comparison (outputs/ is not versioned) -------
     copies = {
         f"outputs/cars/results_{YOLO_RUN}.json": f"yolo/{YOLO_RUN}_test_results.json",
         f"outputs/train/{YOLO_RUN}/results.csv": f"yolo/{YOLO_RUN}_train_history.csv",
         f"outputs/train/{YOLO_RUN}/run_info.json": f"yolo/{YOLO_RUN}_run_info.json",
-        f"outputs/train/{YOLO_RUN}/results.png": f"yolo/{YOLO_RUN}_train_curves.png",
-        f"outputs/train/{YOLO_RUN}/confusion_matrix_normalized.png": f"yolo/{YOLO_RUN}_confusion_matrix.png",
-        f"outputs/train/{YOLO_RUN}/val_batch0_pred.jpg": f"yolo/{YOLO_RUN}_val_predictions.jpg",
         "outputs/cars/summary.md": "dataset/stanford_cars_summary.md",
     }
     for run in VIT_RUNS:
         copies[f"outputs/vit/{run}/test_metrics.json"] = f"vit/{run}_test_metrics.json"
         copies[f"outputs/vit/{run}/history.csv"] = f"vit/{run}_history.csv"
+    figures = {
+        f"outputs/train/{YOLO_RUN}/confusion_matrix_normalized.png": "yolo_confusion_matrix.png",
+        f"outputs/train/{YOLO_RUN}/val_batch0_pred.jpg": "yolo_validation_batch.jpg",
+    }
+    for src, dst in figures.items():
+        if (ROOT / src).exists():
+            shutil.copy2(ROOT / src, FIG / dst)
     for src, dst in copies.items():
         if (ROOT / src).exists():
             (OUT / dst).parent.mkdir(parents=True, exist_ok=True)

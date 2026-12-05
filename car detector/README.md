@@ -13,6 +13,8 @@ Both models are trained and tested on the same images under the same protocol, a
 
 Everything runs on a single laptop GPU (RTX 5070 Laptop, 8 GB) under native Windows.
 
+![Desktop app: both models on the same photo](results/figures/app_screenshot.png)
+
 ## Results
 
 The same train and validation split is used for every model: 15 % of the training images are held out for validation, with seed 0. The best epoch was chosen on validation, and each final model was evaluated **once** on the 8,000 test images. Each test image contains one car, so both models are also scored as classifiers:
@@ -26,9 +28,11 @@ The same train and validation split is used for every model: 15 % of the trainin
 | ViT-B/16 classifier (224 px, baseline) | 85.9 | 85.97 | 96.54 | 92.46 | – | 5.7 | 3.75 | 20 |
 | ViT-B/16 classifier (384 px, improved) | 86.2 | 91.44 | **98.75** | **97.04** | – | 5.2 | 0.90 | 30 |
 
-![ViT validation curves](results/val_curves.png)
+![Accuracy of the three models](results/figures/model_comparison.png)
 
 ### Image-by-image comparison (YOLO11s vs improved ViT)
+
+![Which model is right on each test image](results/figures/agreement.png)
 
 | | images | share |
 |---|---:|---:|
@@ -42,6 +46,22 @@ The same train and validation split is used for every model: 15 % of the trainin
 * **The ViT is better at top-5 and brand accuracy.** When it is wrong, it usually stays close: 65 % of its errors still name the right brand, against 59 % for YOLO. YOLO's top-5 is capped by the number of distinct classes among its boxes, which is usually fewer than 5.
 * **The two models make partly different mistakes.** An oracle that picks whichever model is right would reach 95.6 % top-1. This suggests a gain is possible from combining them, for example YOLO to localise and the ViT to classify the crop; this has not been tested yet.
 * **Most double failures are the same wrong class** (226 of 349 images). These are likely near-identical classes, such as the same model in consecutive years, or label noise. This has not been checked by hand.
+
+### Examples
+
+Random test images from each group. The blue box is YOLO's best detection.
+
+![Example predictions of both models](results/figures/examples.png)
+
+### Accuracy by brand
+
+The hardest brands for both models are those with many similar models, such as Audi, Chevrolet and Bugatti. Brands with few test images (in brackets) have noisy percentages.
+
+<p align="center"><img src="results/figures/accuracy_by_brand.png" width="620" alt="Top-1 accuracy by brand"></p>
+
+### Training
+
+![Training curves](results/figures/training_curves.png)
 
 ### What improved the ViT
 
@@ -65,11 +85,13 @@ Together these changes raise test top-1 from 85.97 % to 91.44 %. Because they we
 
 ## Desktop app
 
-[app/car_detector_app.py](app/car_detector_app.py) opens a window where you can drop or open any photo:
+[app/car_detector_app.py](app/car_detector_app.py) opens a window where you can drop or open any photo (screenshot at the top of this page):
 
-* **YOLO11s** draws its boxes and lists its detections.
-* **ViT-B/16** gives its top-5 for the whole image.
-* A verdict line says whether the two models agree.
+* **YOLO11s** (blue) draws its boxes and lists its detections with confidence bars.
+* **ViT-B/16** (orange) gives its top-5 for the whole image with probability bars.
+* Both cards show the brand, country, body type and year of their answer.
+* A verdict badge says whether the two models agree, agree only on the brand, or disagree.
+* "Models…" loads other YOLO weights or another ViT run.
 
 Both are closed-set models: a car outside the 195 classes, such as any car newer than 2012, still gets one of those names, and that name is wrong.
 
@@ -91,9 +113,12 @@ scripts/                      the pipeline, in order
     evaluate_yolo.py              box AP and timings on the test set
     analyze_yolo_results.py       YOLO accuracy by brand / country / body type, common confusions
     train_vit.py                  fine-tune ViT-B/16 (validation every epoch, test once at the end)
-    compare_models.py             comparison table, image-by-image agreement, McNemar test, curves
+    compare_models.py             comparison table, image-by-image agreement, McNemar test
+    make_figures.py               all result figures (results/figures/)
 app/car_detector_app.py       desktop app (PySide6)
-results/                      versioned results: metrics, training histories, figures
+results/
+    figures/                      result figures shown in this README
+    data/                         metrics, training histories and comparison tables (JSON / CSV)
 tests/                        unit tests (metrics, class-name parsing)
 ```
 
@@ -123,6 +148,7 @@ python scripts/evaluate_yolo.py
 python scripts/analyze_yolo_results.py
 python scripts/train_vit.py
 python scripts/compare_models.py
+python scripts/make_figures.py
 python app/car_detector_app.py
 pytest
 ```
