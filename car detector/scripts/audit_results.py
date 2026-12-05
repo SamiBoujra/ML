@@ -16,11 +16,13 @@ from __future__ import annotations
 
 import csv
 import json
-import math
 from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
+
+from cardetector.duplicates import same_photo_pairs
+from cardetector.evaluation import mcnemar, wilson
 
 # Settings
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,27 +32,6 @@ VIT_PRED = ROOT / "outputs" / "vit" / "vit_b16_384_improved" / "test_predictions
 OUT = ROOT / "results" / "audit"
 N_BOOT = 10_000
 SEED = 0
-# near-duplicate pairs (not byte-identical) confirmed as the same photo by visual inspection
-# of results/audit/near_duplicates.csv; the other dHash matches were different photos
-CONFIRMED_NEAR = {("train", "01179.jpg", "test", "01821.jpg"), ("train", "01937.jpg", "test", "01286.jpg"),
-                  ("train", "02032.jpg", "test", "06963.jpg"), ("train", "03175.jpg", "train", "06072.jpg"),
-                  ("train", "04248.jpg", "test", "01024.jpg"), ("train", "04323.jpg", "train", "07354.jpg"),
-                  ("val", "01074.jpg", "test", "07627.jpg"), ("val", "06857.jpg", "test", "07826.jpg")}
-
-
-def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
-    p = k / n
-    d = 1 + z * z / n
-    c = (p + z * z / (2 * n)) / d
-    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
-    return c - h, c + h
-
-
-def mcnemar_exact(b: int, c: int) -> float:
-    """Two-sided exact McNemar p-value: P(X <= min(b, c)) * 2, X ~ Binomial(b + c, 1/2)."""
-    n, k = b + c, min(b, c)
-    tail = sum(math.comb(n, i) for i in range(k + 1)) / 2 ** n
-    return min(1.0, 2 * tail)
 
 
 def iou(a, b) -> float:
@@ -126,8 +107,8 @@ def main() -> None:
         "top1_difference_yolo_minus_vit": float(diff.mean()),
         "bootstrap95": [float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))],
         "discordant_only_yolo": b, "discordant_only_vit": c,
-        "mcnemar_exact_p": mcnemar_exact(b, c),
-        "mcnemar_chi2_cc": (abs(b - c) - 1) ** 2 / (b + c),
+        "mcnemar_exact_p": mcnemar(y_top1, v_top1)["p_exact"],
+        "mcnemar_chi2_cc": mcnemar(y_top1, v_top1)["chi2_cc"],
     }
 
     # duplicates: test images whose photo also appears in train/val
@@ -137,13 +118,9 @@ def main() -> None:
     tr_label = {tr_f[a["image_id"]]: a["category_id"] for a in train_coco["annotations"]}
     test_label = {files[i]: gt[i]["category_id"] for i in ids}
     links = []   # (test_file, train_file)
-    for r in csv.DictReader(open(OUT / "near_duplicates.csv", encoding="utf-8")):
-        key = (r["split_a"], r["file_a"], r["split_b"], r["file_b"])
-        if r["identical_bytes"] != "True" and key not in CONFIRMED_NEAR:
-            continue
-        sides = [(r["split_a"], r["file_a"]), (r["split_b"], r["file_b"])]
-        t = [f for s, f in sides if s == "test"]
-        o = [f for s, f in sides if s in ("train", "val")]
+    for pair in same_photo_pairs(OUT / "near_duplicates.csv"):
+        t = [f for s, f in pair if s == "test"]
+        o = [f for s, f in pair if s in ("train", "val")]
         if t and o:
             links.append((t[0], o[0]))
     affected = sorted({t for t, _ in links})
