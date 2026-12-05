@@ -33,7 +33,7 @@ def main() -> None:
     cats = pd.DataFrame(coco["categories"]).set_index("id")
     gt = {an["image_id"]: an["category_id"] for an in coco["annotations"]}
 
-    # ---- classification view: top-1 / top-5 -------------------------------------------------
+    # classification view: top-1 / top-5
     by_img: dict[int, list] = defaultdict(list)
     for d in dets:
         by_img[d["image_id"]].append((d["score"], d["category_id"]))
@@ -63,7 +63,7 @@ def main() -> None:
     }
     print("=== Summary"); print(json.dumps(summary, indent=2))
 
-    # ---- AP per group (mean of per-class AP) ---------------------------------------------------
+    # AP per group (mean of per-class AP)
     per_class = pd.DataFrame.from_dict(metrics["per_class"], orient="index")
     per_class.index = per_class.index.astype(int)
     per_class = per_class.join(cats[["name", "make", "country", "body_coarse", "year"]])

@@ -27,9 +27,7 @@ import sys
 import time
 from pathlib import Path
 
-# ======================================================================================
-# SETTINGS: edit here
-# ======================================================================================
+# Settings (edit here)
 ROOT = Path(__file__).resolve().parents[1]
 
 RUN_NAME = "vit_b16_384_improved"     # output folder name (first run, 224 px, is in vit_b16_cars)
@@ -56,13 +54,11 @@ MIX_PROB = 0.5         # share of training batches mixed with MixUp or CutMix (h
 WORKERS = 4            # set 0 if Windows data-loader errors
 SEED = 0
 MAX_STEPS = None       # e.g. 20 for a quick smoke test (steps per epoch); None = full epochs
-# ======================================================================================
-
 DATA = ROOT / "data" / "stanford_cars"
 OUT = ROOT / "outputs" / "vit" / RUN_NAME
 
 
-# ---- dataset (top-level class: required for Windows multi-process loading) -------------------
+# dataset (top-level class: required for Windows multi-process loading)
 class CarsDataset:
     def __init__(self, items, transform):
         self.items = items            # list of (path, label_index, bbox_xywh or None)
@@ -194,7 +190,7 @@ def main() -> None:
     device = "cuda"
     OUT.mkdir(parents=True, exist_ok=True)
 
-    # ---- data -------------------------------------------------------------------------------
+    # data
     test_coco = json.loads((DATA / "annotations" / "test.json").read_text(encoding="utf-8"))
     cats = sorted(test_coco["categories"], key=lambda c: c["id"])
     cat_to_idx = {c["id"]: i for i, c in enumerate(cats)}          # 195 classes -> 0..194
@@ -220,7 +216,7 @@ def main() -> None:
     val_loader = DataLoader(CarsDataset(val_items, eval_tf), shuffle=False, **dl)
     test_loader = DataLoader(CarsDataset(test_items, eval_tf), shuffle=False, **dl)
 
-    # ---- model: pretrained ViT, new 195-class head ------------------------------------------
+    # model: pretrained ViT, new 195-class head
     model = AutoModelForImageClassification.from_pretrained(
         MODEL_ID, ignore_mismatched_sizes=True, use_kernels=False,   # num_labels comes from id2label
         id2label={i: c["name"] for i, c in enumerate(cats)},
@@ -250,7 +246,7 @@ def main() -> None:
     from torchvision.transforms import v2
     mixers = [v2.MixUp(alpha=0.8, num_classes=len(cats)), v2.CutMix(alpha=1.0, num_classes=len(cats))]
 
-    # ---- training ---------------------------------------------------------------------------
+    # training
     best_top1, history = -1.0, []
     t_start = time.time()
     epoch_bar = tqdm(range(1, EPOCHS + 1), desc="epochs", unit="ep", position=0)
@@ -290,7 +286,7 @@ def main() -> None:
             w = csv.DictWriter(f, fieldnames=list(row)); w.writeheader(); w.writerows(history)
     train_hours = (time.time() - t_start) / 3600
 
-    # ---- final test (once, best epoch) ------------------------------------------------------
+    # final test (once, best epoch)
     model.load_state_dict(torch.load(OUT / "best.pt", map_location=device))
     test, logits, labels = evaluate(model, test_loader, device, fwd_kwargs, "test")
     probs = logits.softmax(1)

@@ -6,7 +6,7 @@ Conventions:
   * labels are indices into the dataset vocabulary (class names sorted by category id)
 
 Ultralytics interprets numpy arrays as BGR (OpenCV convention), so channels are flipped
-here. Forgetting this silently degrades accuracy (red/blue swap) without raising any error.
+here. Without it red and blue are swapped and accuracy drops, with no error.
 
 Licence note: the `ultralytics` package and its weights are AGPL-3.0.
 """

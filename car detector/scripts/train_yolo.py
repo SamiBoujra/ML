@@ -16,9 +16,7 @@ import json
 import sys
 from pathlib import Path
 
-# ======================================================================================
-# SETTINGS: edit here
-# ======================================================================================
+# Settings (edit here)
 ROOT = Path(__file__).resolve().parents[1]
 
 RUN_NAME = "yolo11s_cars"                 # output folder name; use e.g. "smoke" for a test
@@ -41,9 +39,6 @@ TRAIN_ARGS = dict(
     flipud=0.0,           # no vertical flip: upside-down cars do not occur
     plots=True,
 )
-# ======================================================================================
-
-
 def main() -> None:
     # Ultralytics prints coloured/Unicode text; force UTF-8 so the Windows console does not crash.
     for stream in (sys.stdout, sys.stderr):

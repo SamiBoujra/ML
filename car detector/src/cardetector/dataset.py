@@ -53,7 +53,7 @@ class CocoFormatDataset:
 
     def load_image(self, image_id: int) -> np.ndarray:
         path = self.image_path(image_id)
-        # imdecode(fromfile) instead of imread: robust to non-ASCII Windows paths
+        # imdecode(fromfile) instead of imread: works with non-ASCII Windows paths
         bgr = cv2.imdecode(np.fromfile(str(path), dtype=np.uint8), cv2.IMREAD_COLOR)
         if bgr is None:
             raise IOError(f"Could not decode {path}")

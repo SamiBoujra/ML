@@ -21,15 +21,12 @@ import shutil
 from collections import defaultdict
 from pathlib import Path
 
-# ======================================================================================
-# SETTINGS
-# ======================================================================================
+# Settings
 ROOT = Path(__file__).resolve().parents[1]
 YOLO_RUN = "yolo11s_cars"
 VIT_RUNS = ["vit_b16_cars", "vit_b16_384_improved"]   # the last one is used for the per-image comparison
 OUT = ROOT / "results" / "data"
 FIG = ROOT / "results" / "figures"
-# ======================================================================================
 
 
 def load_yolo(cats: dict, gt: dict, files: dict) -> dict[str, dict]:
@@ -70,7 +67,7 @@ def main() -> None:
     assert set(yolo) == set(vit), "the two models were not evaluated on the same images"
     n = len(yolo)
 
-    # ---- summary table -----------------------------------------------------------------
+    # summary table
     yolo_res = json.loads((ROOT / "outputs/cars" / f"results_{YOLO_RUN}.json").read_text())["summary"]
     yolo_info = json.loads((ROOT / "outputs/train" / YOLO_RUN / "run_info.json").read_text())
     with open(ROOT / "outputs/train" / YOLO_RUN / "results.csv") as f:
@@ -90,7 +87,7 @@ def main() -> None:
             "epochs": m["settings"]["EPOCHS"],
         })
 
-    # ---- per-image agreement -------------------------------------------------------------
+    # per-image agreement
     both = only_yolo = only_vit = neither = same_wrong = 0
     brand_ok_when_wrong = {"yolo": 0, "vit": 0}
     wrong = {"yolo": 0, "vit": 0}
@@ -119,7 +116,7 @@ def main() -> None:
         "mcnemar_chi2": chi2, "mcnemar_p": p_value,
     }
 
-    # ---- write ---------------------------------------------------------------------------
+    # write
     (OUT / "comparison.json").write_text(json.dumps({"models": rows, "agreement": agree}, indent=2))
     pct = lambda x: f"{100 * x:.2f}"
     md = ["| model | params (M) | top-1 % | top-5 % | brand % | box AP | ms / image | train time (h) | epochs |",
@@ -139,7 +136,7 @@ def main() -> None:
     (OUT / "comparison.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print("\n".join(md))
 
-    # ---- copy the small result files next to the comparison (outputs/ is not versioned) -------
+    # copy the small result files next to the comparison (outputs/ is not versioned)
     copies = {
         f"outputs/cars/results_{YOLO_RUN}.json": f"yolo/{YOLO_RUN}_test_results.json",
         f"outputs/train/{YOLO_RUN}/results.csv": f"yolo/{YOLO_RUN}_train_history.csv",

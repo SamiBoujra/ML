@@ -4,7 +4,7 @@ A class name looks like  "<Make> <Model ...> [<Body type>] <Year>", e.g.
     "Chevrolet Silverado 1500 Hybrid Crew Cab 2012"
     -> make=Chevrolet, model="Silverado 1500 Hybrid", body="Crew Cab", year=2012
 
-Caveats (documented, not hidden):
+Caveats:
   * Some names carry no body type ("Chevrolet Corvette ZR1 2012") -> body="Unspecified".
   * `country` is the brand's country of origin (heritage), NOT the owner group's
     country nor the assembly plant: Bentley -> UK although owned by VW (Germany);

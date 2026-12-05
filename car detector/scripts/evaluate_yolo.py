@@ -25,9 +25,7 @@ from cardetector.env import environment_info, setup_logging
 from cardetector.inference import run_inference
 from cardetector.metrics import evaluate_coco
 
-# ======================================================================================
-# SETTINGS
-# ======================================================================================
+# Settings
 ROOT = Path(__file__).resolve().parents[1]
 RUN_NAME = "yolo11s_cars"
 WEIGHTS = ROOT / "outputs" / "train" / RUN_NAME / "weights" / "best.pt"
@@ -37,7 +35,6 @@ IMGSZ = 640
 FIXED_THRESHOLD = 0.3   # score threshold for the "fixed" operating point
 LIMIT = None            # e.g. 200 for a quick check on the first images
 REUSE = False           # True: re-score an existing detections.json without running the model
-# ======================================================================================
 
 log = logging.getLogger("evaluate_yolo")
 

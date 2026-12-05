@@ -94,7 +94,7 @@ def main() -> None:
         lines.append(f"\n## {title}\n\n{text}\n")
         print(f"\n=== {title}\n{df.to_string()}")
 
-    # --- overall ---------------------------------------------------------------------------
+    # overall
     overview = pd.Series({
         "classes": len(classes), "makes (brands)": classes.make.nunique(),
         "model families": classes[["make", "model_family"]].drop_duplicates().shape[0],
@@ -106,7 +106,7 @@ def main() -> None:
     }, name="value")
     section("Overview", overview.to_frame())
 
-    # --- by brand, country, body, year -----------------------------------------------------
+    # by brand, country, body, year
     by_make = images.groupby("make").agg(classes=("category_id", "nunique"), images=("file_name", "count"),
                                          country=("country", "first")).sort_values("images", ascending=False)
     section("Brands (makes)", by_make)
@@ -119,13 +119,13 @@ def main() -> None:
     by_year = classes.groupby("year").size().rename("classes").to_frame()
     section("Model years (classes)", by_year)
 
-    # --- class balance ---------------------------------------------------------------------
+    # class balance
     per_class = classes[["train", "test"]].describe().T[["min", "25%", "50%", "75%", "max"]]
     section("Images per class", per_class)
     extremes = pd.concat([classes.nsmallest(5, "train"), classes.nlargest(5, "train")])[["name", "train", "test"]]
     section("Fewest / most training images", extremes.set_index("name"))
 
-    # --- fine-grained difficulty: sibling classes that differ only by year/body/trim -------
+    # fine-grained difficulty: sibling classes that differ only by year/body/trim
     sib = (classes.groupby(["make", "model_family"])
            .agg(n_classes=("category_id", "count"), classes=("name", lambda s: " | ".join(s)))
            .query("n_classes > 1").sort_values("n_classes", ascending=False))
@@ -133,11 +133,11 @@ def main() -> None:
                  f"({int(sib.n_classes.sum())} of {len(classes)} classes): these are the hardest to tell apart.\n")
     section("Confusable sibling classes (same make + model family)", sib)
 
-    # --- box geometry (matters for detection) ----------------------------------------------
+    # box geometry (matters for detection)
     geo = images[["width", "height", "box_area_frac", "box_aspect"]].describe(percentiles=[.05, .5, .95]).T
     section("Image size and box geometry", geo.round(3))
 
-    # --- figures ---------------------------------------------------------------------------
+    # figures
     barh(by_make.images, "Images per brand", "images (train + test)", OUT / "images_per_make.png")
     barh(by_country.images, "Images per brand country of origin", "images (train + test)", OUT / "images_per_country.png")
     barh(by_body.classes, "Classes per body type", "classes", OUT / "classes_per_body.png")

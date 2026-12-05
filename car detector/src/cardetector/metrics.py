@@ -90,7 +90,7 @@ def operating_point_metrics(E, num_images: int, fixed_threshold: float, iou_inde
     """Precision / recall / FPPI at IoU=0.5 (iou_index 0), area=all, maxDets=100.
 
     Uses COCOeval's own matching (E.evalImgs), so TP/FP decisions are identical to
-    those underlying AP — including crowd regions (ignored, neither TP nor FP).
+    those underlying AP - including crowd regions (ignored, neither TP nor FP).
     """
     max_det = E.params.maxDets[-1]
     all_range = E.params.areaRng[0]

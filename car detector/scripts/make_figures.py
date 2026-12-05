@@ -28,9 +28,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 from PIL import Image
 
-# ======================================================================================
-# SETTINGS
-# ======================================================================================
+# Settings
 ROOT = Path(__file__).resolve().parents[1]
 YOLO_RUN = "yolo11s_cars"
 VIT_BASE, VIT_RUN = "vit_b16_cars", "vit_b16_384_improved"
@@ -38,7 +36,6 @@ OUT = ROOT / "results" / "figures"
 EXAMPLES_PER_ROW = 4
 SEED = 0
 DPI = 150
-# ======================================================================================
 
 YOLO_C, VIT_C, BASE_C = "#257de0", "#00b894", "#9c9c9c"
 TEXT, TEXT2, GRID = "#191919", "#666666", "#e6e6e6"
@@ -54,7 +51,7 @@ plt.rcParams.update({
 })
 
 
-# ---------------------------------------------------------------------------------- data
+# data
 def load() -> dict:
     coco = json.loads((ROOT / "data/stanford_cars/annotations/test.json").read_text(encoding="utf-8"))
     cats = {c["id"]: c for c in coco["categories"]}
@@ -84,7 +81,7 @@ def save(fig, name: str) -> None:
     print("  ", OUT / name)
 
 
-# ------------------------------------------------------------------------------- figures
+# figures
 def model_comparison(D: dict) -> None:
     rows = D["comparison"]["models"]
     labels = ["YOLO11s (640 px)", "ViT-B/16 (224 px, baseline)", "ViT-B/16 (384 px, improved)"]

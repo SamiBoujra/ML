@@ -14,7 +14,7 @@ Features
   * YOLO card: best answer, its brand / country / body / year, and every detection with a confidence bar
   * ViT card: top-5 classes with probability bars
   * confidence slider for YOLO boxes; the image is re-predicted when it changes
-  * "Models…" lets you pick another YOLO weights file or another ViT run folder
+  * "Models..." lets you pick another YOLO weights file or another ViT run folder
     (a folder of outputs/vit/ containing best.pt + test_metrics.json)
   * if the ViT run is missing, the app still works with YOLO alone
 
@@ -48,7 +48,7 @@ DEFAULT_VIT_RUN = ROOT / "outputs" / "vit" / "vit_b16_384_improved"
 CLASS_META_FILE = ROOT / "data" / "stanford_cars" / "annotations" / "test.json"
 IMAGE_FILTER = "Images (*.jpg *.jpeg *.png *.bmp *.webp)"
 
-# ---- design tokens ------------------------------------------------------------------------
+# design tokens
 YOLO_HEX, VIT_HEX = "#257de0", "#00b894"
 BG, CARD, BORDER = "#e9ebee", "#ffffff", "#cfd3d9"
 TEXT, TEXT2, TEXT3 = "#191919", "#5f6470", "#9aa0ab"
@@ -91,7 +91,7 @@ QStatusBar {{ background: {CARD}; color: {TEXT2}; border-top: 1px solid {BORDER}
 """
 
 
-# ---- data / models --------------------------------------------------------------------------
+# data / models
 def load_class_metadata() -> dict[str, dict]:
     """car name -> {make, country, body, year}. Empty dict if the file is missing."""
     if not CLASS_META_FILE.exists():
@@ -145,7 +145,7 @@ def load_vit(run_dir: Path):
         return [(names[i], float(p)) for p, i in zip(top.values.tolist(), top.indices.tolist())]
 
     predict(np.zeros((size, size, 3), np.uint8))   # warm-up
-    return predict, f"ViT-B/16 · {size} px"
+    return predict, f"ViT-B/16 | {size} px"
 
 
 class Worker(QThread):
@@ -165,7 +165,7 @@ class Worker(QThread):
             self.failed.emit(f"{type(e).__name__}: {e}")
 
 
-# ---- widgets ------------------------------------------------------------------------------
+# widgets
 def card() -> tuple[QFrame, QVBoxLayout]:
     frame = QFrame()
     frame.setObjectName("card")
@@ -230,7 +230,7 @@ class ImageView(QLabel):
 
     def _empty(self) -> None:
         self.setText("<div style='font-size:13pt; font-weight:600; color:#5f6470'>Drop a car photo here</div>"
-                     "<div style='color:#9aa0ab'>or click “Open image” · JPG, PNG, BMP, WEBP</div>")
+                     "<div style='color:#9aa0ab'>or click “Open image” | JPG, PNG, BMP, WEBP</div>")
         self.setStyleSheet("QLabel { border: 1px dashed #aeb4bd; background: #f6f7f9; }")
 
     def set_pixmap(self, pixmap: QPixmap) -> None:
@@ -254,7 +254,7 @@ class ModelsDialog(QDialog):
         self.setWindowTitle("Models")
         self.setMinimumWidth(640)
         self.weights, self.vit = QLineEdit(weights), QLineEdit(vit_run)
-        bw, bv = QPushButton("Browse…"), QPushButton("Browse…")
+        bw, bv = QPushButton("Browse..."), QPushButton("Browse...")
         bw.clicked.connect(lambda: self._pick_file(self.weights))
         bv.clicked.connect(lambda: self._pick_dir(self.vit))
         form = QFormLayout()
@@ -283,11 +283,11 @@ class ModelsDialog(QDialog):
             edit.setText(path)
 
 
-# ---- main window --------------------------------------------------------------------------
+# main window
 class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
-        self.setWindowTitle("Car Detector · YOLO11s vs ViT-B/16")
+        self.setWindowTitle("Car Detector | YOLO11s vs ViT-B/16")
         self.resize(1320, 820)
         self.setAcceptDrops(True)
         self.model = None
@@ -309,7 +309,7 @@ class MainWindow(QMainWindow):
         titles.addWidget(label("Recognises 195 car models (Stanford Cars) with two networks: "
                                "a YOLO11s detector and a ViT-B/16 classifier", "appSubtitle"))
         hl.addLayout(titles, 1)
-        self.models_btn = QPushButton("Models…")
+        self.models_btn = QPushButton("Models...")
         self.models_btn.setObjectName("ghost")
         self.models_btn.clicked.connect(self.edit_models)
         hl.addWidget(self.models_btn)
@@ -337,7 +337,7 @@ class MainWindow(QMainWindow):
         self.view = ImageView()
         il.addLayout(top)
         il.addWidget(self.view, 1)
-        il.addWidget(label("Closed-set models: they only know 195 car models, mostly from 1991–2012. "
+        il.addWidget(label("Closed-set models: they only know 195 car models, mostly from 1991-2012. "
                            "A newer car still gets one of these names, and that name will be wrong.", "faint", True))
 
         # right: verdict + model cards
@@ -350,8 +350,8 @@ class MainWindow(QMainWindow):
         vl.addWidget(self.verdict_text)
         self._set_badge("neutral", "Waiting for an image")
 
-        self.yolo_card, self.yolo_body = self._model_card("YOLO11s", "detector · finds the car, then names it", YOLO_HEX)
-        self.vit_card, self.vit_body = self._model_card("ViT-B/16", "classifier · names the whole image", VIT_HEX)
+        self.yolo_card, self.yolo_body = self._model_card("YOLO11s", "detector | finds the car, then names it", YOLO_HEX)
+        self.vit_card, self.vit_body = self._model_card("ViT-B/16", "classifier | names the whole image", VIT_HEX)
 
         right = QWidget()
         right.setObjectName("rightPanel")
@@ -387,7 +387,7 @@ class MainWindow(QMainWindow):
         self._placeholder(self.vit_body)
         self.load_model()
 
-    # ------------------------------------------------------------------------ building blocks
+    # building blocks
     def _model_card(self, title: str, subtitle: str, color: str):
         frame, lay = card()
         head = QHBoxLayout()
@@ -420,7 +420,7 @@ class MainWindow(QMainWindow):
         parts = [str(v) for v in (m.get("make"), m.get("country"), m.get("body_coarse"), m.get("year")) if v]
         return label("   |   ".join(parts), "tags")
 
-    # ------------------------------------------------------------------------ models
+    # models
     def edit_models(self) -> None:
         dlg = ModelsDialog(self, self.weights_path, self.vit_path)
         if dlg.exec():
@@ -434,7 +434,7 @@ class MainWindow(QMainWindow):
         if not path.exists():
             self.status.showMessage(f"YOLO weights not found: {path}  (train the model first)")
             return
-        self.status.showMessage("Loading models…")
+        self.status.showMessage("Loading models...")
         self.open_btn.setEnabled(False)
 
         def _load(p: str, vit_dir: str):
@@ -452,12 +452,12 @@ class MainWindow(QMainWindow):
         self.vit, vit_desc = vit if vit else (None, "ViT not found (YOLO only)")
         self.open_btn.setEnabled(True)
         if not self.vit:
-            self._placeholder(self.vit_body, "No ViT run found. Choose one with “Models…”.")
-        self.status.showMessage(f"Ready  ·  YOLO11s · {len(self.model.names)} classes  ·  {vit_desc}  ·  {device}")
+            self._placeholder(self.vit_body, "No ViT run found. Choose one with “Models...”.")
+        self.status.showMessage(f"Ready  |  YOLO11s | {len(self.model.names)} classes  |  {vit_desc}  |  {device}")
         if self.image_bgr is not None:
             self.predict()
 
-    # ------------------------------------------------------------------------ image
+    # image
     def choose_image(self) -> None:
         path, _ = QFileDialog.getOpenFileName(self, "Open image", str(Path.home() / "Pictures"), IMAGE_FILTER)
         if path:
@@ -480,17 +480,17 @@ class MainWindow(QMainWindow):
             return
         self.image_path = path
         h, w = self.image_bgr.shape[:2]
-        self.file_label.setText(f"{Path(path).name}  ·  {w}×{h}")
+        self.file_label.setText(f"{Path(path).name}  |  {w}x{h}")
         self.view.set_pixmap(self._to_pixmap(self.image_bgr))
         self.predict()
 
-    # ------------------------------------------------------------------------ prediction
+    # prediction
     def predict(self) -> None:
         if self.model is None or self.image_bgr is None or (self.worker and self.worker.isRunning()):
             return
         conf = self.conf_slider.value() / 100
-        self.status.showMessage("Predicting…")
-        self._set_badge("neutral", "Analysing…")
+        self.status.showMessage("Predicting...")
+        self._set_badge("neutral", "Analysing...")
 
         def _predict(model, vit, img, c):
             t0 = time.perf_counter()
@@ -516,7 +516,7 @@ class MainWindow(QMainWindow):
             best = names[int(classes[order[0]])]
             self.yolo_body.addWidget(label(best, "answer", True))
             self.yolo_body.addWidget(self._chips(best))
-            self.yolo_body.addWidget(label(f"{len(order)} detection(s) above {self.conf_slider.value()} %  ·  "
+            self.yolo_body.addWidget(label(f"{len(order)} detection(s) above {self.conf_slider.value()} %  |  "
                                            f"{ms:.0f} ms", "faint"))
             for rank, i in enumerate(order[:5]):
                 name = names[int(classes[i])]
@@ -530,7 +530,7 @@ class MainWindow(QMainWindow):
             clear(self.vit_body)
             self.vit_body.addWidget(label(vit_top[0][0], "answer", True))
             self.vit_body.addWidget(self._chips(vit_top[0][0]))
-            self.vit_body.addWidget(label(f"top-5 over 195 classes  ·  {vit_ms:.0f} ms", "faint"))
+            self.vit_body.addWidget(label(f"top-5 over 195 classes  |  {vit_ms:.0f} ms", "faint"))
             for rank, (name, p) in enumerate(vit_top):
                 self.vit_body.addWidget(ScoreRow(rank + 1, name, "", p, VIT_HEX, rank == 0))
 
@@ -554,10 +554,10 @@ class MainWindow(QMainWindow):
         self.verdict_text.setText(detail)
 
         self.view.set_pixmap(self._draw(boxes[order], scores[order], classes[order]))
-        timing = f"YOLO {ms:.0f} ms" + (f" · ViT {vit_ms:.0f} ms" if vit_top else "")
-        self.status.showMessage(f"{len(order)} detection(s)  ·  {timing}  ·  {Path(self.image_path).name}")
+        timing = f"YOLO {ms:.0f} ms" + (f" | ViT {vit_ms:.0f} ms" if vit_top else "")
+        self.status.showMessage(f"{len(order)} detection(s)  |  {timing}  |  {Path(self.image_path).name}")
 
-    # ------------------------------------------------------------------------ helpers
+    # helpers
     def _start(self, fn, on_done, *args) -> None:
         self.worker = Worker(fn, *args)
         self.worker.done.connect(on_done)
