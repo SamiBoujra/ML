@@ -1,0 +1,102 @@
+{
+  "counts": {
+    "classes": 195,
+    "official_classes": 196,
+    "missing_classes": [
+      "Ram C/V Cargo Van Minivan 2012"
+    ],
+    "train_images": 8103,
+    "official_train": 8144,
+    "test_images": 8000,
+    "official_test": 8041,
+    "train_val_split": {
+      "train": 6888,
+      "val": 1215,
+      "seed": 0,
+      "val_frac": 0.15
+    },
+    "same_categories_train_test": true
+  },
+  "class_balance": {
+    "train": {
+      "min": 20,
+      "max": 58,
+      "mean": 35.32,
+      "classes_with_0": 0,
+      "min_class": "Hyundai Accent Sedan 2012",
+      "max_class": "GMC Savana Van 2012"
+    },
+    "val": {
+      "min": 4,
+      "max": 10,
+      "mean": 6.23,
+      "classes_with_0": 0,
+      "min_class": "Chevrolet Express Cargo Van 2007",
+      "max_class": "GMC Savana Van 2012"
+    },
+    "test": {
+      "min": 24,
+      "max": 68,
+      "mean": 41.03,
+      "classes_with_0": 0,
+      "min_class": "Hyundai Accent Sedan 2012",
+      "max_class": "GMC Savana Van 2012"
+    },
+    "val_fraction_per_class": {
+      "min": 0.133,
+      "max": 0.167
+    }
+  },
+  "split_separation": {
+    "train_val_overlap": 0,
+    "train_plus_val_equals_train_json": true,
+    "same_file_name_in_train_and_test": 7959,
+    "note": "train and test reuse the same file names (00001.jpg...) for different images"
+  },
+  "duplicates": {
+    "exact_groups": 39,
+    "exact_pairs_by_splits": {
+      "train": 9,
+      "test-train": 18,
+      "train-val": 3,
+      "test-val": 1,
+      "test": 8
+    },
+    "near_pairs_by_splits": {
+      "train": 14,
+      "test-train": 30,
+      "train-val": 6,
+      "test-val": 4,
+      "test": 13
+    },
+    "near_threshold_bits": 4,
+    "near_pairs_with_different_labels": 65,
+    "note": "near-duplicate pairs must be checked visually: dHash also matches different photos with similar layout"
+  },
+  "boxes": {
+    "train_boxes_per_image_not_1": 0,
+    "test_boxes_per_image_not_1": 0,
+    "relative_area": {
+      "min": 0.031,
+      "p05": 0.271,
+      "median": 0.543,
+      "max": 0.996
+    }
+  },
+  "label_consistency": {
+    "yolo_names_equal_vit_order": true,
+    "yolo_label_files_with_wrong_class": 0
+  },
+  "images": {
+    "modes": {
+      "RGB": 16069,
+      "L": 34
+    },
+    "short_side": {
+      "min": 41,
+      "p05": 182,
+      "median": 426,
+      "max": 5400
+    }
+  }
+}

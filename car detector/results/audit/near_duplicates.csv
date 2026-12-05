@@ -1,0 +1,68 @@
+split_a,file_a,split_b,file_b,hamming,identical_bytes,label_a,label_b
+train,00004.jpg,train,02989.jpg,1,False,Hyundai Sonata Hybrid Sedan 2012,Volvo C30 Hatchback 2012
+train,00004.jpg,train,07070.jpg,4,False,Hyundai Sonata Hybrid Sedan 2012,Chrysler Town and Country Minivan 2012
+train,00004.jpg,test,01274.jpg,3,False,Hyundai Sonata Hybrid Sedan 2012,Acura ZDX Hatchback 2012
+train,00050.jpg,train,03436.jpg,0,True,Bentley Continental GT Coupe 2012,Bentley Continental GT Coupe 2007
+train,00114.jpg,test,07699.jpg,0,True,Chevrolet Express Van 2007,Chevrolet Express Cargo Van 2007
+train,00115.jpg,test,04160.jpg,0,True,Dodge Caliber Wagon 2012,Dodge Caliber Wagon 2007
+train,00151.jpg,val,04892.jpg,0,True,Acura TSX Sedan 2012,Acura RL Sedan 2012
+train,00595.jpg,train,03516.jpg,0,True,Chevrolet Silverado 2500HD Regular Cab 2012,Chevrolet Silverado 1500 Regular Cab 2012
+train,00670.jpg,test,07168.jpg,4,False,Acura RL Sedan 2012,Audi S4 Sedan 2012
+train,00862.jpg,test,05487.jpg,0,True,GMC Savana Van 2012,GMC Savana Van 2012
+train,01179.jpg,test,01821.jpg,1,False,Aston Martin Virage Coupe 2012,Aston Martin V8 Vantage Coupe 2012
+train,01321.jpg,test,04507.jpg,0,True,Rolls-Royce Phantom Sedan 2012,Rolls-Royce Ghost Sedan 2012
+train,01937.jpg,test,01286.jpg,0,False,Ferrari 458 Italia Convertible 2012,Ferrari 458 Italia Coupe 2012
+train,01969.jpg,test,02880.jpg,0,True,Dodge Caliber Wagon 2007,Dodge Caliber Wagon 2012
+train,02032.jpg,test,06963.jpg,0,False,Audi V8 Sedan 1994,Audi 100 Sedan 1994
+train,02045.jpg,train,04665.jpg,0,True,Rolls-Royce Phantom Sedan 2012,Rolls-Royce Ghost Sedan 2012
+train,02176.jpg,test,04006.jpg,0,True,Audi 100 Sedan 1994,Audi V8 Sedan 1994
+train,02268.jpg,test,05725.jpg,0,True,Chevrolet Express Van 2007,Chevrolet Express Cargo Van 2007
+train,02356.jpg,test,01274.jpg,3,False,Hyundai Elantra Touring Hatchback 2012,Acura ZDX Hatchback 2012
+train,02456.jpg,train,02598.jpg,0,True,Audi TT RS Coupe 2012,Audi TTS Coupe 2012
+train,02456.jpg,test,07597.jpg,3,False,Audi TT RS Coupe 2012,Bentley Continental GT Coupe 2012
+train,02598.jpg,test,07597.jpg,3,False,Audi TTS Coupe 2012,Bentley Continental GT Coupe 2012
+train,02641.jpg,train,07765.jpg,0,True,Audi A5 Coupe 2012,Audi TTS Coupe 2012
+train,02668.jpg,test,05831.jpg,0,True,Dodge Caliber Wagon 2007,Dodge Caliber Wagon 2012
+train,02843.jpg,train,06839.jpg,0,True,Acura TSX Sedan 2012,Acura RL Sedan 2012
+train,02967.jpg,test,02449.jpg,0,True,Bentley Continental GT Coupe 2007,Bentley Continental GT Coupe 2012
+train,02989.jpg,test,01274.jpg,2,False,Volvo C30 Hatchback 2012,Acura ZDX Hatchback 2012
+train,02989.jpg,test,05635.jpg,4,False,Volvo C30 Hatchback 2012,Infiniti QX56 SUV 2011
+train,03175.jpg,train,06072.jpg,1,False,Bentley Continental GT Coupe 2007,Bentley Continental GT Coupe 2012
+train,03353.jpg,val,06624.jpg,2,False,Buick Verano Sedan 2012,Acura RL Sedan 2012
+train,03371.jpg,test,05250.jpg,0,True,Chrysler Aspen SUV 2009,Dodge Durango SUV 2007
+train,03416.jpg,test,06881.jpg,0,True,Rolls-Royce Ghost Sedan 2012,Rolls-Royce Phantom Sedan 2012
+train,03432.jpg,train,05414.jpg,4,False,Dodge Caliber Wagon 2012,Nissan Leaf Hatchback 2012
+train,04248.jpg,test,01024.jpg,1,False,HUMMER H3T Crew Cab 2010,HUMMER H2 SUT Crew Cab 2009
+train,04250.jpg,train,06713.jpg,0,True,Bugatti Veyron 16.4 Convertible 2009,Bugatti Veyron 16.4 Coupe 2009
+train,04323.jpg,train,07354.jpg,2,False,BMW 6 Series Convertible 2007,BMW M6 Convertible 2010
+train,04639.jpg,test,07681.jpg,0,True,Audi 100 Sedan 1994,Audi V8 Sedan 1994
+train,04676.jpg,test,06781.jpg,0,True,Audi S5 Coupe 2012,Audi A5 Coupe 2012
+train,04922.jpg,train,05994.jpg,0,True,Jeep Liberty SUV 2012,Jeep Patriot SUV 2012
+train,04989.jpg,val,06936.jpg,4,False,Bentley Continental Flying Spur Sedan 2007,Infiniti G Coupe IPL 2012
+train,05614.jpg,val,05334.jpg,0,True,Chevrolet Express Cargo Van 2007,Chevrolet Express Van 2007
+train,06153.jpg,val,04223.jpg,0,True,HUMMER H2 SUT Crew Cab 2009,HUMMER H3T Crew Cab 2010
+train,06353.jpg,train,07381.jpg,0,True,Dodge Caliber Wagon 2012,Dodge Caliber Wagon 2007
+train,07019.jpg,test,05059.jpg,0,True,Chevrolet Silverado 2500HD Regular Cab 2012,Chevrolet Silverado 1500 Regular Cab 2012
+train,07070.jpg,test,01274.jpg,3,False,Chrysler Town and Country Minivan 2012,Acura ZDX Hatchback 2012
+train,07152.jpg,test,04813.jpg,0,True,Chevrolet Express Cargo Van 2007,Chevrolet Express Van 2007
+train,07159.jpg,val,00785.jpg,4,False,Ford Edge SUV 2012,Audi S5 Coupe 2012
+train,07371.jpg,test,07365.jpg,0,True,Dodge Caliber Wagon 2007,Dodge Caliber Wagon 2012
+train,07535.jpg,test,04250.jpg,0,True,Audi V8 Sedan 1994,Audi 100 Sedan 1994
+train,08130.jpg,test,07855.jpg,0,True,Bugatti Veyron 16.4 Coupe 2009,Bugatti Veyron 16.4 Convertible 2009
+val,01074.jpg,test,07627.jpg,0,False,Chevrolet Silverado 2500HD Regular Cab 2012,Chevrolet Silverado 1500 Regular Cab 2012
+val,01905.jpg,test,03541.jpg,4,False,Chevrolet Silverado 2500HD Regular Cab 2012,Chevrolet Silverado 1500 Regular Cab 2012
+val,06857.jpg,test,07826.jpg,2,False,Audi TTS Coupe 2012,Audi TT Hatchback 2011
+val,07743.jpg,test,06693.jpg,0,True,Spyker C8 Convertible 2009,Spyker C8 Coupe 2009
+test,00150.jpg,test,02507.jpg,4,False,Chevrolet Express Van 2007,Isuzu Ascender SUV 2008
+test,00288.jpg,test,06136.jpg,0,True,Toyota 4Runner SUV 2012,Toyota Sequoia SUV 2012
+test,01236.jpg,test,05844.jpg,0,True,Audi TTS Coupe 2012,Audi TT Hatchback 2011
+test,01274.jpg,test,01743.jpg,4,False,Acura ZDX Hatchback 2012,Toyota Sequoia SUV 2012
+test,01274.jpg,test,05635.jpg,2,False,Acura ZDX Hatchback 2012,Infiniti QX56 SUV 2011
+test,01389.jpg,test,05063.jpg,0,True,Dodge Caliber Wagon 2007,Dodge Caliber Wagon 2012
+test,01723.jpg,test,02854.jpg,0,True,Bentley Continental GT Coupe 2007,Bentley Continental Flying Spur Sedan 2007
+test,01743.jpg,test,05635.jpg,4,False,Toyota Sequoia SUV 2012,Infiniti QX56 SUV 2011
+test,03331.jpg,test,07491.jpg,0,True,Audi V8 Sedan 1994,Audi 100 Sedan 1994
+test,03745.jpg,test,06765.jpg,0,True,Chevrolet Express Van 2007,Chevrolet Express Cargo Van 2007
+test,04340.jpg,test,06530.jpg,0,True,BMW 6 Series Convertible 2007,BMW M6 Convertible 2010
+test,04924.jpg,test,06399.jpg,4,False,Nissan Leaf Hatchback 2012,Chevrolet TrailBlazer SS 2009
+test,07308.jpg,test,07703.jpg,0,True,GMC Savana Van 2012,GMC Savana Van 2012

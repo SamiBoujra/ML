@@ -1,0 +1,86 @@
+{
+  "yolo": {
+    "top1": 0.9245,
+    "top5": 0.93875,
+    "brand": 0.968875,
+    "detections_per_image": {
+      "median": 1.0,
+      "p95": 4.0,
+      "max": 26,
+      "images_with_0": 2
+    },
+    "images_with_fewer_than_5_distinct_classes": 7958,
+    "top_box_iou": {
+      "median": 0.9654971750580676,
+      "share_below_0.5": 0.002375,
+      "share_below_0.75": 0.008
+    },
+    "top1_correct_but_iou_below_0.5": 12,
+    "top1_correct_and_iou_at_least_0.5": 0.923,
+    "top1_wilson95": [
+      0.918504598143581,
+      0.9300879077350962
+    ]
+  },
+  "vit": {
+    "top1": 0.914375,
+    "top5": 0.9875,
+    "brand": 0.970375,
+    "top1_wilson95": [
+      0.9080427626327638,
+      0.9203094626286659
+    ]
+  },
+  "paired": {
+    "top1_difference_yolo_minus_vit": 0.010125,
+    "bootstrap95": [
+      0.00425,
+      0.016
+    ],
+    "discordant_only_yolo": 336,
+    "discordant_only_vit": 255,
+    "mcnemar_exact_p": 0.0009829872960486516,
+    "mcnemar_chi2_cc": 10.829103214890017
+  },
+  "duplicates_effect": {
+    "test_images_with_same_photo_in_train_or_val": 25,
+    "of_which_label_differs": 24,
+    "wrong_predictions_equal_to_the_train_duplicate_label": {
+      "yolo": 18,
+      "vit": 22
+    },
+    "top1_without_affected_images": {
+      "yolo": 0.9265203761755486,
+      "vit": 0.9168652037617555,
+      "images": 7975
+    },
+    "val_images_with_same_photo_in_train": "see dataset_audit.json (train-val pairs)",
+    "affected_test_files": [
+      "01024.jpg",
+      "01286.jpg",
+      "01821.jpg",
+      "02449.jpg",
+      "02880.jpg",
+      "04006.jpg",
+      "04160.jpg",
+      "04250.jpg",
+      "04507.jpg",
+      "04813.jpg",
+      "05059.jpg",
+      "05250.jpg",
+      "05487.jpg",
+      "05725.jpg",
+      "05831.jpg",
+      "06693.jpg",
+      "06781.jpg",
+      "06881.jpg",
+      "06963.jpg",
+      "07365.jpg",
+      "07627.jpg",
+      "07681.jpg",
+      "07699.jpg",
+      "07826.jpg",
+      "07855.jpg"
+    ]
+  }
+}
