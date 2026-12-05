@@ -1,28 +1,23 @@
-"""Car Detector: desktop app that runs the two trained models side by side on your own photos.
+"""Vehicle Recognition: desktop app that runs the two trained models side by side on a photo.
 
-HOW TO RUN: open this file in VS Code and click "Run Python File" (▶),
-with the .venv interpreter selected.
+Run: python app/car_detector_app.py  (or "Run Python File" in VS Code, with the .venv interpreter)
 
 Two models answer for every image, independently:
-  * YOLO11s (detector)        finds the car(s), draws boxes, gives a class per box
-  * ViT-B/16 (classifier)     looks at the WHOLE image (as in training) and gives its top-5
-A verdict badge says whether they agree. On the Stanford Cars test set they agree on ~91 % of images.
+  * YOLO11s (detector)     finds the car(s), draws boxes, gives a class per box
+  * ViT-B/16 (classifier)  looks at the whole image (as in training) and gives its top-5
+The verdict says whether they agree. On the Stanford Cars test set they agree on about 91 % of images.
 
 Features
-  * open an image (button) or drag & drop it anywhere on the window
+  * open an image with the button or by drag and drop
+  * zoom (fit, 100 %, +/-, mouse wheel) and pan in the image viewport
   * the models run in a background thread, so the window never freezes
-  * YOLO panel: best answer, its brand / country / body / year, and every detection with a confidence bar
-  * ViT panel: top-5 classes with probability bars
-  * confidence slider for YOLO boxes; the image is re-predicted when it changes
-  * "Models..." lets you pick another YOLO weights file or another ViT run folder
-    (a folder of outputs/vit/ containing best.pt + test_metrics.json)
-  * if the ViT run is missing, the app still works with YOLO alone
+  * confidence threshold for YOLO boxes; the image is re-predicted when it changes
+  * Models: choose another YOLO weights file or another ViT run folder
+    (a folder of outputs/vit/ with best.pt + test_metrics.json)
+  * without a ViT run the app still works with YOLO alone
 
-Colour code (same as the result figures): YOLO = blue, ViT = teal.
-
-Important: these are CLOSED-SET models. They only know the 195 Stanford Cars classes
-(mostly 1991-2012 models). Any car they see is forced into one of these classes, so a
-2024 car will still get a confident, wrong name.
+These are closed-set models: they only know the 195 Stanford Cars classes (mostly 1991-2012),
+so a recent car still gets one of these names, and it will be wrong.
 """
 
 from __future__ import annotations
@@ -36,11 +31,12 @@ from pathlib import Path
 import cv2
 import numpy as np
 from PySide6.QtCore import QRectF, Qt, QThread, Signal
-from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen, QPixmap
-from PySide6.QtWidgets import (QApplication, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QFrame,
-                               QHBoxLayout, QLabel, QLineEdit, QMainWindow,
-                               QMessageBox, QProgressBar, QPushButton, QScrollArea, QSlider, QVBoxLayout,
-                               QWidget)
+from PySide6.QtGui import QBrush, QColor, QFont, QImage, QPainter, QPen, QPixmap
+from PySide6.QtWidgets import (QApplication, QButtonGroup, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
+                               QFrame, QGraphicsItem, QGraphicsPixmapItem, QGraphicsRectItem, QGraphicsScene,
+                               QGraphicsSimpleTextItem, QGraphicsView, QHBoxLayout, QLabel, QLineEdit,
+                               QMainWindow, QMessageBox, QProgressBar, QPushButton, QScrollArea, QSlider,
+                               QSplitter, QToolButton, QVBoxLayout, QWidget)
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_WEIGHTS = ROOT / "outputs" / "train" / "yolo11s_cars" / "weights" / "best.pt"
@@ -48,55 +44,62 @@ DEFAULT_VIT_RUN = ROOT / "outputs" / "vit" / "vit_b16_384_improved"
 CLASS_META_FILE = ROOT / "data" / "stanford_cars" / "annotations" / "test.json"
 IMAGE_FILTER = "Images (*.jpg *.jpeg *.png *.bmp *.webp)"
 
-# design tokens (dark, technical)
-YOLO_HEX, VIT_HEX = "#338ced", "#00a888"
-BG, PANEL, LINE = "#111316", "#171a1e", "#2a2f35"
-TEXT, TEXT2, TEXT3 = "#e4e6e9", "#9aa1ab", "#636a73"
-STATUS = {  # verdict: (colour, label)
-    "agree": ("#3fb950", "MATCH"),
-    "brand": ("#d29922", "SAME BRAND"),
-    "close": ("#d29922", "PARTIAL"),
-    "disagree": ("#f85149", "MISMATCH"),
-    "neutral": ("#636a73", "IDLE"),
-}
-FONT, MONO = "Segoe UI", "Consolas"
+# Colours and sizes (8 px grid)
+BG, SURFACE, BORDER = "#F4F5F7", "#FFFFFF", "#D7DBE0"
+TEXT, TEXT2 = "#242B35", "#687482"
+ACCENT = "#305D99"                       # also the YOLO colour
+YOLO_HEX, VIT_HEX = ACCENT, "#6B5B95"
+SUCCESS, WARNING, ERROR = "#2E7D4F", "#9A6A16", "#A8443A"
+VIEWPORT_BG = "#E9EBEE"
+FONT = "Segoe UI"
 
 STYLE = f"""
 QMainWindow, QDialog {{ background: {BG}; }}
-QWidget {{ font-family: '{FONT}'; font-size: 10pt; color: {TEXT}; background: transparent; }}
-QWidget#root {{ background: {BG}; }}
-QFrame#panel {{ background: {PANEL}; border: 1px solid {LINE}; }}
-QFrame#topbar {{ background: {BG}; border-bottom: 1px solid {LINE}; }}
-QFrame#rule {{ background: {LINE}; max-height: 1px; min-height: 1px; }}
-QLabel#appTitle {{ font-family: '{MONO}'; font-size: 13pt; font-weight: 700; letter-spacing: 3px; }}
-QLabel#appSubtitle {{ color: {TEXT3}; font-family: '{MONO}'; font-size: 9pt; }}
-QLabel#section {{ color: {TEXT2}; font-family: '{MONO}'; font-size: 8.5pt; letter-spacing: 2px; }}
-QLabel#muted {{ color: {TEXT2}; }}
-QLabel#faint {{ color: {TEXT3}; font-size: 9pt; }}
-QLabel#mono {{ color: {TEXT2}; font-family: '{MONO}'; font-size: 9.5pt; }}
-QLabel#answer {{ font-size: 14pt; font-weight: 600; }}
-QLabel#tags {{ color: {TEXT2}; font-family: '{MONO}'; font-size: 9pt; }}
-QPushButton {{ background: {PANEL}; border: 1px solid {LINE}; padding: 6px 14px; font-family: '{MONO}';
-              font-size: 9pt; letter-spacing: 1px; color: {TEXT}; }}
-QPushButton:hover {{ border-color: {TEXT3}; }}
-QPushButton:disabled {{ color: {TEXT3}; }}
-QPushButton#primary {{ border-color: {YOLO_HEX}; color: {YOLO_HEX}; }}
-QPushButton#primary:hover {{ background: #1b2a3b; }}
-QSlider::groove:horizontal {{ height: 2px; background: {LINE}; }}
-QSlider::sub-page:horizontal {{ background: {YOLO_HEX}; }}
-QSlider::handle:horizontal {{ background: {TEXT}; width: 4px; margin: -8px 0; }}
-QProgressBar {{ background: {LINE}; border: none; }}
-QLineEdit {{ background: {BG}; border: 1px solid {LINE}; padding: 5px 7px; font-family: '{MONO}'; }}
-QScrollArea, QScrollArea > QWidget > QWidget {{ border: none; background: {BG}; }}
-QScrollBar:vertical {{ background: {BG}; width: 8px; }}
-QScrollBar::handle:vertical {{ background: {LINE}; min-height: 30px; }}
-QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; }}
-QStatusBar {{ background: {BG}; color: {TEXT3}; border-top: 1px solid {LINE}; font-family: '{MONO}'; font-size: 9pt; }}
-QDialogButtonBox QPushButton {{ min-width: 90px; }}
+QWidget {{ font-family: '{FONT}'; font-size: 9pt; color: {TEXT}; }}
+QWidget#root, QWidget#sidePanel {{ background: {BG}; }}
+
+QFrame#nav {{ background: {SURFACE}; border-bottom: 1px solid {BORDER}; }}
+QLabel#appName {{ font-size: 11pt; font-weight: 600; }}
+QPushButton#navTab {{ background: transparent; border: none; border-bottom: 2px solid transparent;
+                      padding: 12px 8px 10px 8px; color: {TEXT2}; }}
+QPushButton#navTab:hover {{ color: {TEXT}; }}
+QPushButton#navTab:checked {{ color: {TEXT}; border-bottom-color: {ACCENT}; }}
+QLabel#navStatus {{ color: {TEXT2}; }}
+
+QFrame#surface {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 6px; }}
+QFrame#toolbar {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 6px; }}
+QFrame#infobar {{ background: transparent; }}
+QFrame#separator {{ background: {BORDER}; min-width: 1px; max-width: 1px; }}
+QFrame#hline {{ background: {BORDER}; min-height: 1px; max-height: 1px; }}
+
+QLabel#sectionTitle {{ font-size: 9pt; font-weight: 600; }}
+QLabel#secondary {{ color: {TEXT2}; }}
+QLabel#prediction {{ font-size: 11pt; font-weight: 600; }}
+QLabel#value {{ color: {TEXT2}; }}
+
+QPushButton, QToolButton {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 4px;
+                            padding: 4px 12px; min-height: 18px; }}
+QPushButton:hover, QToolButton:hover {{ background: #EEF0F3; }}
+QPushButton:pressed, QToolButton:pressed {{ background: #E4E7EB; }}
+QPushButton:disabled {{ color: #A3ABB5; }}
+QPushButton#primary {{ background: {ACCENT}; border-color: {ACCENT}; color: white; font-weight: 600; }}
+QPushButton#primary:hover {{ background: #2A5389; }}
+QPushButton#primary:disabled {{ background: #9DB0CB; border-color: #9DB0CB; }}
+QToolButton {{ padding: 4px 8px; }}
+
+QSlider::groove:horizontal {{ height: 4px; background: {BORDER}; border-radius: 2px; }}
+QSlider::sub-page:horizontal {{ background: {ACCENT}; border-radius: 2px; }}
+QSlider::handle:horizontal {{ background: {SURFACE}; border: 1px solid #9AA4B1; width: 12px; height: 12px;
+                              margin: -5px 0; border-radius: 6px; }}
+QProgressBar {{ background: #E8EBEF; border: none; border-radius: 2px; }}
+QLineEdit {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 4px; padding: 4px 8px; }}
+QScrollArea {{ border: none; background: {BG}; }}
+QStatusBar {{ background: {SURFACE}; color: {TEXT2}; border-top: 1px solid {BORDER}; }}
+QSplitter::handle {{ background: {BG}; }}
 """
 
 
-# data / models
+# Data and models
 def load_class_metadata() -> dict[str, dict]:
     """car name -> {make, country, body, year}. Empty dict if the file is missing."""
     if not CLASS_META_FILE.exists():
@@ -150,7 +153,7 @@ def load_vit(run_dir: Path):
         return [(names[i], float(p)) for p, i in zip(top.values.tolist(), top.indices.tolist())]
 
     predict(np.zeros((size, size, 3), np.uint8))   # warm-up
-    return predict, f"ViT-B/16 | {size} px"
+    return predict, f"ViT-B/16, {size} px"
 
 
 class Worker(QThread):
@@ -170,28 +173,19 @@ class Worker(QThread):
             self.failed.emit(f"{type(e).__name__}: {e}")
 
 
-# widgets
-def card() -> tuple[QFrame, QVBoxLayout]:
-    frame = QFrame()
-    frame.setObjectName("panel")
-    lay = QVBoxLayout(frame)
-    lay.setContentsMargins(14, 12, 14, 14)
-    lay.setSpacing(8)
-    return frame, lay
-
-
-def rule() -> QFrame:
-    line = QFrame()
-    line.setObjectName("rule")
-    return line
-
-
+# Small helpers
 def label(text: str = "", name: str | None = None, wrap: bool = False) -> QLabel:
     lab = QLabel(text)
     if name:
         lab.setObjectName(name)
     lab.setWordWrap(wrap)
     return lab
+
+
+def frame(name: str) -> QFrame:
+    f = QFrame()
+    f.setObjectName(name)
+    return f
 
 
 def clear(layout) -> None:
@@ -201,67 +195,141 @@ def clear(layout) -> None:
             item.widget().deleteLater()
 
 
-class ScoreRow(QWidget):
-    """One prediction: rank, car name, brand line, value and a bar in the model's colour."""
+def color_dot(color: str, size: int = 8) -> QLabel:
+    dot = QLabel()
+    dot.setFixedSize(size, size)
+    dot.setStyleSheet(f"background: {color}; border-radius: {size // 2}px;")
+    return dot
 
-    def __init__(self, rank: int, name: str, sub: str, value: float, color: str, strong: bool) -> None:
+
+class ScoreRow(QWidget):
+    """One prediction: class name, value, and a thin bar."""
+
+    def __init__(self, name: str, value: float, color: str, strong: bool) -> None:
         super().__init__()
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(0, 1, 0, 1)
-        lay.setSpacing(2)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(4)
         top = QHBoxLayout()
-        r = label(f"{rank:02d}", "mono")
-        r.setFixedWidth(24)
+        top.setSpacing(8)
         n = label(name, wrap=True)
-        n.setStyleSheet(f"color: {TEXT if strong else TEXT2}; font-weight: {600 if strong else 400};")
-        v = label(f"{value:6.3f}", "mono")
         if strong:
-            v.setStyleSheet(f"color: {color};")
-        top.addWidget(r)
+            n.setStyleSheet("font-weight: 600;")
+        else:
+            n.setStyleSheet(f"color: {TEXT2};")
+        v = label(f"{value:.1%}", "value")
+        v.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        v.setMinimumWidth(48)
         top.addWidget(n, 1)
         top.addWidget(v)
         bar = QProgressBar()
         bar.setRange(0, 1000)
         bar.setValue(int(1000 * value))
         bar.setTextVisible(False)
-        bar.setFixedHeight(3)
+        bar.setFixedHeight(4)
         c = QColor(color)
         fill = color if strong else f"rgba({c.red()}, {c.green()}, {c.blue()}, 90)"
-        bar.setStyleSheet(f"QProgressBar::chunk {{ background: {fill}; }}")
+        bar.setStyleSheet(f"QProgressBar::chunk {{ background: {fill}; border-radius: 2px; }}")
         lay.addLayout(top)
-        if sub:
-            lay.addWidget(label(sub, "faint"))
         lay.addWidget(bar)
 
 
-class ImageView(QLabel):
-    """Shows the image scaled to the card with rounded corners; an empty state invites a drop."""
+class ImageViewer(QGraphicsView):
+    """Image viewport: keeps the aspect ratio, fit / 100 % / wheel zoom, drag to pan.
+    Boxes use cosmetic pens and labels ignore the zoom, so they stay small and sharp."""
+
+    zoom_changed = Signal(float)
 
     def __init__(self) -> None:
         super().__init__()
+        self.setScene(QGraphicsScene(self))
+        self.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
+        self.setBackgroundBrush(QColor(VIEWPORT_BG))
+        self.setFrameShape(QFrame.NoFrame)
+        self.setDragMode(QGraphicsView.ScrollHandDrag)
+        self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
         self.setAlignment(Qt.AlignCenter)
-        self.setMinimumSize(520, 420)
-        self._pixmap: QPixmap | None = None
-        self._empty()
+        self.pixmap_item: QGraphicsPixmapItem | None = None
+        self.overlays: list[QGraphicsItem] = []
+        self.fit_mode = True
+        self.placeholder = self.scene().addSimpleText("Open an image or drop it here")
+        self.placeholder.setBrush(QColor(TEXT2))
+        self.placeholder.setFont(QFont(FONT, 10))
 
-    def _empty(self) -> None:
-        self.setText(f"<div style='font-family:{MONO}; font-size:11pt; color:{TEXT2}; letter-spacing:2px'>"
-                     f"NO IMAGE</div><div style='color:{TEXT3}'>drop a photo here or press OPEN</div>")
-        self.setStyleSheet(f"QLabel {{ border: 1px solid {LINE}; background: #0b0c0e; }}")
+    def set_image(self, pixmap: QPixmap) -> None:
+        self.scene().clear()
+        self.overlays = []
+        self.placeholder = None
+        self.pixmap_item = self.scene().addPixmap(pixmap)
+        self.pixmap_item.setTransformationMode(Qt.SmoothTransformation)
+        self.scene().setSceneRect(QRectF(pixmap.rect()))
+        self.fit()
 
-    def set_pixmap(self, pixmap: QPixmap) -> None:
-        self._pixmap = pixmap
-        self.setStyleSheet(f"QLabel {{ border: 1px solid {LINE}; background: #0b0c0e; }}")
-        self._rescale()
+    def set_boxes(self, boxes, scores, names: list[str]) -> None:
+        for item in self.overlays:
+            self.scene().removeItem(item)
+        self.overlays = []
+        for rank in reversed(range(len(boxes))):          # best box drawn last, on top
+            x0, y0, x1, y1 = map(float, boxes[rank])
+            best = rank == 0
+            pen = QPen(QColor(YOLO_HEX) if best else QColor(255, 255, 255, 210), 2 if best else 1)
+            pen.setCosmetic(True)                          # constant width on screen
+            if not best:
+                pen.setStyle(Qt.DashLine)
+            rect = QGraphicsRectItem(x0, y0, x1 - x0, y1 - y0)
+            rect.setPen(pen)
+            self.scene().addItem(rect)
+            self.overlays.append(rect)
+            if best:
+                self._add_label(x0, y0, f"{names[rank]}  {scores[rank]:.0%}")
+
+    def _add_label(self, x: float, y: float, text: str) -> None:
+        tag = QGraphicsSimpleTextItem(text)
+        tag.setFont(QFont(FONT, 8, QFont.DemiBold))
+        tag.setBrush(QColor("white"))
+        r = tag.boundingRect()
+        bg = QGraphicsRectItem(-4, -2, r.width() + 8, r.height() + 4)
+        bg.setBrush(QBrush(QColor(YOLO_HEX)))
+        bg.setPen(QPen(Qt.NoPen))
+        bg.setFlag(QGraphicsItem.ItemIgnoresTransformations)   # same size at any zoom
+        tag.setParentItem(bg)
+        bg.setPos(x + 1, y + 1)                                # inside the top-left corner of the box
+        bg.setZValue(10)
+        self.scene().addItem(bg)
+        self.overlays.append(bg)
+
+    def fit(self) -> None:
+        if self.pixmap_item:
+            self.fit_mode = True
+            self.fitInView(self.pixmap_item, Qt.KeepAspectRatio)
+            self.zoom_changed.emit(self.transform().m11())
+
+    def set_zoom(self, z: float) -> None:
+        if self.pixmap_item:
+            self.fit_mode = False
+            z = min(max(z, 0.05), 16.0)
+            self.resetTransform()
+            self.scale(z, z)
+            self.zoom_changed.emit(z)
+
+    def zoom_by(self, factor: float) -> None:
+        self.set_zoom(self.transform().m11() * factor)
+
+    def wheelEvent(self, event) -> None:
+        if self.pixmap_item:
+            self.zoom_by(1.15 if event.angleDelta().y() > 0 else 1 / 1.15)
 
     def resizeEvent(self, event) -> None:
-        self._rescale()
         super().resizeEvent(event)
+        if self.fit_mode:
+            self.fit()
+        elif self.placeholder is not None:
+            self.centerOn(self.placeholder)
 
-    def _rescale(self) -> None:
-        if not self._pixmap:
-            return
-        self.setPixmap(self._pixmap.scaled(self.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation))
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        if self.placeholder is not None:
+            self.centerOn(self.placeholder)
 
 
 class ModelsDialog(QDialog):
@@ -274,6 +342,7 @@ class ModelsDialog(QDialog):
         bw.clicked.connect(lambda: self._pick_file(self.weights))
         bv.clicked.connect(lambda: self._pick_dir(self.vit))
         form = QFormLayout()
+        form.setSpacing(8)
         for text, edit, btn in (("YOLO weights (.pt)", self.weights, bw), ("ViT run folder", self.vit, bv)):
             row = QHBoxLayout()
             row.addWidget(edit, 1)
@@ -285,6 +354,8 @@ class ModelsDialog(QDialog):
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         lay = QVBoxLayout(self)
+        lay.setContentsMargins(16, 16, 16, 16)
+        lay.setSpacing(16)
         lay.addLayout(form)
         lay.addWidget(buttons)
 
@@ -299,12 +370,12 @@ class ModelsDialog(QDialog):
             edit.setText(path)
 
 
-# main window
+# Main window
 class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
-        self.setWindowTitle("Car Detector | YOLO11s vs ViT-B/16")
-        self.resize(1320, 820)
+        self.setWindowTitle("Vehicle Recognition")
+        self.resize(1360, 840)
         self.setAcceptDrops(True)
         self.model = None
         self.vit = None
@@ -313,143 +384,203 @@ class MainWindow(QMainWindow):
         self.image_path: str | None = None
         self.image_bgr: np.ndarray | None = None
         self.worker: Worker | None = None
-
-        # header
-        header = QFrame()
-        header.setObjectName("topbar")
-        hl = QHBoxLayout(header)
-        hl.setContentsMargins(18, 10, 18, 10)
-        hl.addWidget(label("CAR DETECTOR", "appTitle"))
-        hl.addSpacing(18)
-        hl.addWidget(label("stanford cars / 195 classes / yolo11s + vit-b16", "appSubtitle"), 1)
-        self.models_btn = QPushButton("MODELS")
-        self.models_btn.clicked.connect(self.edit_models)
-        hl.addWidget(self.models_btn)
-
-        # left: image card
-        img_card, il = card()
-        top = QHBoxLayout()
-        self.open_btn = QPushButton("OPEN")
-        self.open_btn.setObjectName("primary")
-        self.open_btn.clicked.connect(self.choose_image)
-        self.file_label = label("-", "mono")
-        self.file_label.setMinimumWidth(60)
-        top.addWidget(self.open_btn)
-        top.addSpacing(10)
-        top.addWidget(self.file_label, 1)
-        self.conf_label = label("CONF >= 0.10", "mono")
-        self.conf_slider = QSlider(Qt.Horizontal)
-        self.conf_slider.setRange(1, 95)
-        self.conf_slider.setValue(10)
-        self.conf_slider.setFixedWidth(170)
-        self.conf_slider.valueChanged.connect(lambda v: self.conf_label.setText(f"CONF >= {v / 100:.2f}"))
-        self.conf_slider.sliderReleased.connect(self.predict)
-        top.addWidget(self.conf_label)
-        top.addWidget(self.conf_slider)
-        self.view = ImageView()
-        il.addLayout(top)
-        il.addWidget(self.view, 1)
-        il.addWidget(label("closed-set: 195 known models (1991-2012). A newer car still gets one of these "
-                           "names, and it will be wrong.", "faint", True))
-
-        # right: verdict + model cards
-        self.verdict_card, vl = card()
-        self.verdict_badge = label()
-        self.verdict_badge.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
-        self.verdict_text = label("Open an image to compare the two models.", "muted", True)
-        vl.addWidget(label("VERDICT", "section"))
-        vl.addWidget(self.verdict_badge)
-        vl.addWidget(self.verdict_text)
-        self._set_badge("neutral", "waiting for an image")
-
-        self.yolo_card, self.yolo_body = self._model_card("YOLO11S", "DETECTOR", YOLO_HEX)
-        self.vit_card, self.vit_body = self._model_card("VIT-B/16", "CLASSIFIER", VIT_HEX)
-
-        right = QWidget()
-        right.setObjectName("rightPanel")
-        rl = QVBoxLayout(right)
-        rl.setContentsMargins(0, 0, 0, 0)
-        rl.setSpacing(10)
-        rl.addWidget(self.verdict_card)
-        rl.addWidget(self.yolo_card)
-        rl.addWidget(self.vit_card)
-        rl.addStretch(1)
-        scroll = QScrollArea()
-        scroll.setWidget(right)
-        scroll.setWidgetResizable(True)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        scroll.setMinimumWidth(420)
-        scroll.setMaximumWidth(480)
-
-        body = QHBoxLayout()
-        body.setContentsMargins(12, 12, 12, 12)
-        body.setSpacing(10)
-        body.addWidget(img_card, 1)
-        body.addWidget(scroll)
+        self.n_detections = 0
 
         root = QWidget()
         root.setObjectName("root")
         layout = QVBoxLayout(root)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        layout.addWidget(header)
+        layout.addWidget(self._build_nav())
+
+        splitter = QSplitter(Qt.Horizontal)
+        splitter.setHandleWidth(8)
+        splitter.addWidget(self._build_workspace())
+        splitter.addWidget(self._build_side_panel())
+        splitter.setStretchFactor(0, 65)
+        splitter.setStretchFactor(1, 35)
+        splitter.setSizes([880, 470])
+        body = QHBoxLayout()
+        body.setContentsMargins(16, 16, 16, 16)
+        body.addWidget(splitter)
         layout.addLayout(body, 1)
         self.setCentralWidget(root)
         self.status = self.statusBar()
-        self._placeholder(self.yolo_body)
-        self._placeholder(self.vit_body)
+        self._reset_results()
         self.load_model()
 
-    # building blocks
-    def _model_card(self, title: str, subtitle: str, color: str):
-        frame, lay = card()
+    # Layout
+    def _build_nav(self) -> QFrame:
+        nav = frame("nav")
+        hl = QHBoxLayout(nav)
+        hl.setContentsMargins(16, 0, 16, 0)
+        hl.setSpacing(16)
+        hl.addWidget(label("Vehicle Recognition", "appName"))
+        hl.addSpacing(16)
+        self.tab_workspace = QPushButton("Workspace")
+        self.tab_models = QPushButton("Models")
+        group = QButtonGroup(self)
+        for b in (self.tab_workspace, self.tab_models):
+            b.setObjectName("navTab")
+            b.setCheckable(True)
+            group.addButton(b)
+            hl.addWidget(b)
+        self.tab_workspace.setChecked(True)
+        self.tab_models.clicked.connect(self.edit_models)
+        hl.addStretch(1)
+        self.model_dot = color_dot("#A3ABB5")
+        self.model_status = label("Loading models...", "navStatus")
+        hl.addWidget(self.model_dot)
+        hl.addWidget(self.model_status)
+        return nav
+
+    def _build_workspace(self) -> QWidget:
+        w = QWidget()
+        v = QVBoxLayout(w)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(8)
+
+        # toolbar
+        tb = frame("toolbar")
+        tl = QHBoxLayout(tb)
+        tl.setContentsMargins(8, 8, 8, 8)
+        tl.setSpacing(8)
+        self.open_btn = QPushButton("Open image...")
+        self.open_btn.setObjectName("primary")
+        self.open_btn.clicked.connect(self.choose_image)
+        self.file_label = label("No image", "secondary")
+        self.file_label.setMinimumWidth(80)
+        tl.addWidget(self.open_btn)
+        tl.addWidget(self.file_label, 1)
+        sep = frame("separator")
+        tl.addWidget(sep)
+        self.fit_btn = QToolButton(text="Fit")
+        self.one_btn = QToolButton(text="100%")
+        self.zoom_out_btn = QToolButton(text="-")
+        self.zoom_in_btn = QToolButton(text="+")
+        for b in (self.fit_btn, self.one_btn, self.zoom_out_btn, self.zoom_in_btn):
+            b.setEnabled(False)
+            tl.addWidget(b)
+        v.addWidget(tb)
+
+        # viewport
+        view_frame = frame("surface")
+        vf = QVBoxLayout(view_frame)
+        vf.setContentsMargins(1, 1, 1, 1)
+        self.view = ImageViewer()
+        vf.addWidget(self.view)
+        v.addWidget(view_frame, 1)
+        self.fit_btn.clicked.connect(self.view.fit)
+        self.one_btn.clicked.connect(lambda: self.view.set_zoom(1.0))
+        self.zoom_in_btn.clicked.connect(lambda: self.view.zoom_by(1.25))
+        self.zoom_out_btn.clicked.connect(lambda: self.view.zoom_by(0.8))
+        self.view.zoom_changed.connect(self._update_info)
+
+        # info bar: resolution, zoom, detections, threshold
+        info = frame("infobar")
+        il = QHBoxLayout(info)
+        il.setContentsMargins(8, 0, 8, 0)
+        il.setSpacing(16)
+        self.res_label = label("-", "secondary")
+        self.zoom_label = label("-", "secondary")
+        self.det_label = label("-", "secondary")
+        for lab in (self.res_label, self.zoom_label, self.det_label):
+            il.addWidget(lab)
+        il.addStretch(1)
+        self.conf_label = label("Confidence threshold  0.10", "secondary")
+        self.conf_slider = QSlider(Qt.Horizontal)
+        self.conf_slider.setRange(1, 95)
+        self.conf_slider.setValue(10)
+        self.conf_slider.setFixedWidth(160)
+        self.conf_slider.valueChanged.connect(lambda val: self.conf_label.setText(f"Confidence threshold  {val / 100:.2f}"))
+        self.conf_slider.sliderReleased.connect(self.predict)
+        il.addWidget(self.conf_label)
+        il.addWidget(self.conf_slider)
+        v.addWidget(info)
+        return w
+
+    def _section(self, title: str, color: str | None = None) -> tuple[QFrame, QVBoxLayout]:
+        s = frame("surface")
+        lay = QVBoxLayout(s)
+        lay.setContentsMargins(16, 16, 16, 16)
+        lay.setSpacing(8)
         head = QHBoxLayout()
-        mark = QLabel()
-        mark.setFixedSize(3, 14)
-        mark.setStyleSheet(f"background: {color};")
-        head.addWidget(mark)
-        t = label(f"{title}  /  {subtitle}", "section")
-        head.addWidget(t, 1)
-        self_time = label("", "mono")
-        head.addWidget(self_time)
+        head.setSpacing(8)
+        if color:
+            head.addWidget(color_dot(color))
+        head.addWidget(label(title, "sectionTitle"), 1)
         lay.addLayout(head)
-        lay.addWidget(rule())
         body = QVBoxLayout()
-        body.setSpacing(6)
+        body.setSpacing(8)
         lay.addLayout(body)
-        return frame, body
+        return s, body
 
-    def _placeholder(self, body, text: str = "No prediction yet") -> None:
-        clear(body)
-        body.addWidget(label(text, "faint"))
+    def _build_side_panel(self) -> QScrollArea:
+        panel = QWidget()
+        panel.setObjectName("sidePanel")
+        v = QVBoxLayout(panel)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(8)
 
-    def _set_badge(self, kind: str, text: str) -> None:
-        color, word = STATUS[kind]
-        self.verdict_badge.setText(f"<span style='font-family:{MONO}; font-size:20pt; font-weight:700; "
-                                   f"letter-spacing:3px; color:{color}'>{word}</span>"
-                                   f"<span style='color:{TEXT2}; font-size:10pt'>&nbsp;&nbsp;{text}</span>")
-        self.verdict_badge.setStyleSheet("padding: 2px 0;")
+        verdict, self.verdict_body = self._section("Comparison")
+        self.yolo_section, self.yolo_body = self._section("YOLO11s detector", YOLO_HEX)
+        self.vit_section, self.vit_body = self._section("ViT-B/16 classifier", VIT_HEX)
+        for s in (verdict, self.yolo_section, self.vit_section):
+            v.addWidget(s)
+        v.addStretch(1)
+        v.addWidget(label("Closed-set models: only the 195 Stanford Cars classes (mostly 1991-2012) are known. "
+                          "A recent car still receives one of these names.", "secondary", True))
 
-    def _chips(self, name: str) -> QWidget:
+        scroll = QScrollArea()
+        scroll.setWidget(panel)
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        scroll.setMinimumWidth(380)
+        return scroll
+
+    # Result panels
+    def _reset_results(self) -> None:
+        self._set_verdict(None, "No image loaded", "Open an image to compare the two models.")
+        for body in (self.yolo_body, self.vit_body):
+            clear(body)
+            body.addWidget(label("No prediction yet", "secondary"))
+
+    def _set_verdict(self, color: str | None, title: str, detail: str) -> None:
+        clear(self.verdict_body)
+        row = QHBoxLayout()
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(8)
+        row.addWidget(color_dot(color or "#A3ABB5", 10))
+        t = label(title)
+        t.setStyleSheet(f"font-size: 10.5pt; font-weight: 600; color: {color or TEXT};")
+        row.addWidget(t, 1)
+        holder = QWidget()
+        holder.setLayout(row)
+        self.verdict_body.addWidget(holder)
+        self.verdict_body.addWidget(label(detail, "secondary", True))
+
+    def _meta_line(self, name: str) -> QLabel:
         m = self.meta.get(name, {})
         parts = [str(v) for v in (m.get("make"), m.get("country"), m.get("body_coarse"), m.get("year")) if v]
-        return label("  /  ".join(parts).upper(), "tags")
+        return label(", ".join(parts), "secondary")
 
-    # models
+    # Models
     def edit_models(self) -> None:
         dlg = ModelsDialog(self, self.weights_path, self.vit_path)
         if dlg.exec():
             self.weights_path, self.vit_path = dlg.weights.text(), dlg.vit.text()
             self.load_model()
+        self.tab_workspace.setChecked(True)
 
     def load_model(self) -> None:
         if self.worker and self.worker.isRunning():
             return
         path = Path(self.weights_path)
         if not path.exists():
-            self.status.showMessage(f"YOLO weights not found: {path}  (train the model first)")
+            self.model_status.setText("YOLO weights not found")
+            self.status.showMessage(f"YOLO weights not found: {path}")
             return
-        self.status.showMessage("Loading models...")
+        self.model_status.setText("Loading models...")
         self.open_btn.setEnabled(False)
 
         def _load(p: str, vit_dir: str):
@@ -464,15 +595,20 @@ class MainWindow(QMainWindow):
 
     def _on_model_loaded(self, result) -> None:
         self.model, vit, device = result
-        self.vit, vit_desc = vit if vit else (None, "ViT not found (YOLO only)")
+        self.vit, vit_desc = vit if vit else (None, "ViT not found")
         self.open_btn.setEnabled(True)
+        loaded = "YOLO11s + ViT-B/16" if self.vit else "YOLO11s only"
+        self.model_dot.setStyleSheet(f"background: {SUCCESS}; border-radius: 4px;")
+        self.model_status.setText(f"{loaded}  |  {device}")
+        self.model_status.setMinimumWidth(self.model_status.sizeHint().width())
         if not self.vit:
-            self._placeholder(self.vit_body, "No ViT run found. Choose one with “Models...”.")
-        self.status.showMessage(f"Ready  |  YOLO11s | {len(self.model.names)} classes  |  {vit_desc}  |  {device}")
+            clear(self.vit_body)
+            self.vit_body.addWidget(label("No ViT run found. Choose one in Models.", "secondary", True))
+        self.status.showMessage(f"Ready. YOLO11s: {len(self.model.names)} classes. {vit_desc}.")
         if self.image_bgr is not None:
             self.predict()
 
-    # image
+    # Image
     def choose_image(self) -> None:
         path, _ = QFileDialog.getOpenFileName(self, "Open image", str(Path.home() / "Pictures"), IMAGE_FILTER)
         if path:
@@ -495,17 +631,25 @@ class MainWindow(QMainWindow):
             return
         self.image_path = path
         h, w = self.image_bgr.shape[:2]
-        self.file_label.setText(f"{Path(path).name}  |  {w}x{h}")
-        self.view.set_pixmap(self._to_pixmap(self.image_bgr))
+        self.file_label.setText(Path(path).name)
+        self.file_label.setToolTip(path)
+        self.res_label.setText(f"{w} x {h} px")
+        self.n_detections = 0
+        self.det_label.setText("-")
+        for b in (self.fit_btn, self.one_btn, self.zoom_out_btn, self.zoom_in_btn):
+            b.setEnabled(True)
+        self.view.set_image(self._to_pixmap(self.image_bgr))
         self.predict()
 
-    # prediction
+    def _update_info(self, zoom: float) -> None:
+        self.zoom_label.setText(f"Zoom {zoom:.0%}")
+
+    # Prediction
     def predict(self) -> None:
         if self.model is None or self.image_bgr is None or (self.worker and self.worker.isRunning()):
             return
         conf = self.conf_slider.value() / 100
-        self.status.showMessage("Predicting...")
-        self._set_badge("neutral", "running...")
+        self.status.showMessage("Running inference...")
 
         def _predict(model, vit, img, c):
             t0 = time.perf_counter()
@@ -524,57 +668,55 @@ class MainWindow(QMainWindow):
         boxes, scores, classes, ms, vit_top, vit_ms = result
         order = np.argsort(-scores)
         names = self.model.names
+        self.n_detections = len(order)
+        self.det_label.setText(f"{len(order)} detection{'s' if len(order) != 1 else ''}")
 
-        # YOLO card
+        # YOLO
         clear(self.yolo_body)
         if len(order):
             best = names[int(classes[order[0]])]
-            self.yolo_body.addWidget(label(best, "answer", True))
-            self.yolo_body.addWidget(self._chips(best))
-            self.yolo_body.addWidget(label(f"det {len(order)}   conf>={self.conf_slider.value() / 100:.2f}   "
-                                           f"t {ms:.0f} ms", "mono"))
+            self.yolo_body.addWidget(label(best, "prediction", True))
+            self.yolo_body.addWidget(self._meta_line(best))
+            self.yolo_body.addWidget(frame("hline"))
             for rank, i in enumerate(order[:5]):
-                name = names[int(classes[i])]
-                self.yolo_body.addWidget(ScoreRow(rank + 1, name, "", float(scores[i]), YOLO_HEX, rank == 0))
+                self.yolo_body.addWidget(ScoreRow(names[int(classes[i])], float(scores[i]), YOLO_HEX, rank == 0))
+            self.yolo_body.addWidget(label(f"Inference {ms:.0f} ms", "secondary"))
         else:
-            self._placeholder(self.yolo_body, "No car detected above the confidence threshold. "
-                                              "Try lowering the slider.")
+            self.yolo_body.addWidget(label("No vehicle above the confidence threshold.", "secondary", True))
 
-        # ViT card
+        # ViT
         if vit_top:
             clear(self.vit_body)
-            self.vit_body.addWidget(label(vit_top[0][0], "answer", True))
-            self.vit_body.addWidget(self._chips(vit_top[0][0]))
-            self.vit_body.addWidget(label(f"top-5 / 195 classes   t {vit_ms:.0f} ms", "mono"))
+            self.vit_body.addWidget(label(vit_top[0][0], "prediction", True))
+            self.vit_body.addWidget(self._meta_line(vit_top[0][0]))
+            self.vit_body.addWidget(frame("hline"))
             for rank, (name, p) in enumerate(vit_top):
-                self.vit_body.addWidget(ScoreRow(rank + 1, name, "", p, VIT_HEX, rank == 0))
+                self.vit_body.addWidget(ScoreRow(name, p, VIT_HEX, rank == 0))
+            self.vit_body.addWidget(label(f"Top-5 of 195 classes  |  Inference {vit_ms:.0f} ms", "secondary"))
 
-        # verdict
+        # comparison
         yolo_name = names[int(classes[order[0]])] if len(order) else None
         vit_name = vit_top[0][0] if vit_top else None
+        make = lambda n: self.meta.get(n, {}).get("make")
         if not vit_top:
-            kind, text, detail = "neutral", "yolo only", "Load a ViT run to compare the two models."
+            self._set_verdict(None, "YOLO only", "Load a ViT run to compare the two models.")
         elif yolo_name is None:
-            kind, text, detail = "neutral", "only the vit answers", "YOLO found no car above the threshold."
+            self._set_verdict(None, "No detection", "YOLO found no vehicle above the threshold; only the ViT answered.")
         elif yolo_name == vit_name:
-            kind, text, detail = "agree", "both models agree", yolo_name
-        elif self.meta.get(yolo_name, {}).get("make") == self.meta.get(vit_name, {}).get("make"):
-            kind, text, detail = ("brand", "different model, same brand",
-                                  f"Both say {self.meta[yolo_name]['make']}, but not the same model.")
+            self._set_verdict(SUCCESS, "Models agree", yolo_name)
+        elif make(yolo_name) == make(vit_name):
+            self._set_verdict(WARNING, "Same make, different model",
+                              f"Both predict {make(yolo_name)}, but not the same model.")
         elif yolo_name in [n for n, _ in vit_top]:
-            kind, text, detail = "close", "yolo answer in vit top-5", "YOLO's answer is in the ViT's top-5."
+            self._set_verdict(WARNING, "Partial agreement", "The YOLO prediction is in the ViT top-5.")
         else:
-            kind, text, detail = ("disagree", "different brands",
-                                  f"{self.meta.get(yolo_name, {}).get('make', '?')} (yolo)  vs  "
-                                  f"{self.meta.get(vit_name, {}).get('make', '?')} (vit)")
-        self._set_badge(kind, text)
-        self.verdict_text.setText(detail)
+            self._set_verdict(ERROR, "Models disagree", f"{make(yolo_name)} (YOLO) vs {make(vit_name)} (ViT)")
 
-        self.view.set_pixmap(self._draw(boxes[order], scores[order], classes[order]))
-        timing = f"yolo {ms:.0f} ms" + (f"   vit {vit_ms:.0f} ms" if vit_top else "")
-        self.status.showMessage(f"{Path(self.image_path).name}   det {len(order)}   {timing}")
+        self.view.set_boxes(boxes[order], scores[order], [names[int(c)] for c in classes[order]])
+        self.status.showMessage(f"{Path(self.image_path).name}  |  YOLO {ms:.0f} ms" +
+                                (f"  |  ViT {vit_ms:.0f} ms" if vit_top else ""))
 
-    # helpers
+    # Helpers
     def _start(self, fn, on_done, *args) -> None:
         self.worker = Worker(fn, *args)
         self.worker.done.connect(on_done)
@@ -591,52 +733,6 @@ class MainWindow(QMainWindow):
         rgb = np.ascontiguousarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
         h, w, _ = rgb.shape
         return QPixmap.fromImage(QImage(rgb.data, w, h, 3 * w, QImage.Format_RGB888).copy())
-
-    def _draw(self, boxes, scores, classes) -> QPixmap:
-        pix = self._to_pixmap(self.image_bgr)
-        # draw on an upscaled copy of small images, so boxes and text stay sharp on screen
-        scale = max(1.0, 1200 / max(pix.width(), pix.height()))
-        if scale > 1:
-            pix = pix.scaled(int(pix.width() * scale), int(pix.height() * scale),
-                             Qt.KeepAspectRatio, Qt.SmoothTransformation)
-            boxes = boxes * scale
-        p = QPainter(pix)
-        p.setRenderHint(QPainter.Antialiasing)
-        short = min(pix.width(), pix.height())
-        thick = max(2, int(short / 180))
-        blue = QColor(YOLO_HEX)
-        for rank in reversed(range(len(boxes))):  # draw the best box last, on top
-            x0, y0, x1, y1 = boxes[rank]
-            if rank:
-                pen = QPen(QColor(255, 255, 255, 200), max(1, thick // 2), Qt.DashLine)
-            else:
-                pen = QPen(blue, thick)
-            p.setPen(pen)
-            p.drawRect(QRectF(x0, y0, x1 - x0, y1 - y0))
-            if rank == 0:
-                text = f"{self.model.names[int(classes[rank])]}  {scores[rank]:.0%}"
-                # largest font (in image pixels) whose label still fits inside the image
-                size = max(6, short // 34)
-                while True:
-                    p.setFont(QFont(MONO, -1, QFont.Bold))
-                    f = p.font()
-                    f.setPixelSize(size)
-                    p.setFont(f)
-                    pad = max(3, size // 3)
-                    rect = p.fontMetrics().boundingRect(text).adjusted(-pad, -pad // 2, pad, pad // 2)
-                    if rect.width() <= 0.96 * pix.width() or size <= 6:
-                        break
-                    size -= 1
-                x = min(max(0, int(x0)), pix.width() - rect.width())
-                y = int(y0) - rect.height() - thick
-                if y < 0:   # no room above the box: put the label inside its top edge
-                    y = int(y0) + thick
-                rect.moveTopLeft(QRectF(x, y, 0, 0).topLeft().toPoint())
-                p.fillRect(rect, blue)
-                p.setPen(QColor("white"))
-                p.drawText(rect, Qt.AlignCenter, text)
-        p.end()
-        return pix
 
 
 def main() -> None:

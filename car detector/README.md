@@ -82,13 +82,14 @@ This gave 91.44 %. Since I changed everything together, I can't say which change
 
 ## Desktop app
 
-`app/car_detector_app.py` opens a window where you can drop a photo:
+`app/car_detector_app.py` opens a window where you can open or drop a photo:
 
 - YOLO (blue) draws its boxes and lists its detections
-- the ViT (teal) shows its top-5
+- the ViT (violet) shows its top-5
 - both show the brand, country, body type and year of their answer
 - a verdict says if the models agree, agree only on the brand, or disagree
-- "Models..." lets you load other weights
+- the image can be zoomed (fit, 100 %, mouse wheel) and panned
+- "Models" lets you load other weights
 
 Both models only know the 195 classes of the dataset (mostly cars from 1991 to 2012), so a recent car will still get one of these names, and it will be wrong.
 
