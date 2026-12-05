@@ -88,7 +88,7 @@ Together these changes raise test top-1 from 85.97 % to 91.44 %. Because they we
 [app/car_detector_app.py](app/car_detector_app.py) opens a window where you can drop or open any photo (screenshot at the top of this page):
 
 * **YOLO11s** (blue) draws its boxes and lists its detections with confidence bars.
-* **ViT-B/16** (orange) gives its top-5 for the whole image with probability bars.
+* **ViT-B/16** (teal) gives its top-5 for the whole image with probability bars.
 * Both cards show the brand, country, body type and year of their answer.
 * A verdict badge says whether the two models agree, agree only on the brand, or disagree.
 * "Models…" loads other YOLO weights or another ViT run.

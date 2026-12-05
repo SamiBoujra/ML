@@ -9,7 +9,7 @@ Figures
     accuracy_by_brand.png    top-1 accuracy per brand, YOLO vs ViT
     examples.png             test images with the predictions of both models
 
-Colour code, identical in every figure and in the app: YOLO = blue, ViT = orange,
+Colour code, identical in every figure and in the app: YOLO = blue, ViT = teal,
 ViT baseline = grey.
 """
 
@@ -40,7 +40,7 @@ SEED = 0
 DPI = 150
 # ======================================================================================
 
-YOLO_C, VIT_C, BASE_C = "#257de0", "#f47230", "#9c9c9c"
+YOLO_C, VIT_C, BASE_C = "#257de0", "#00b894", "#9c9c9c"
 TEXT, TEXT2, GRID = "#191919", "#666666", "#e6e6e6"
 OK_C, BAD_C = "#008a17", "#d03b3b"
 
@@ -94,9 +94,9 @@ def model_comparison(D: dict) -> None:
     for ax, (key, title) in zip(axes, metrics):
         vals = [100 * r[key] for r in rows]
         y = range(len(rows))[::-1]
-        ax.barh(y, vals, color=colors, height=0.62, edgecolor="white", linewidth=2)
+        ax.barh(y, vals, color=colors, height=0.62, edgecolor="white", linewidth=2, alpha=0.9)
         for yi, v in zip(y, vals):
-            ax.text(v - 1, yi, f"{v:.2f} %", va="center", ha="right", color="white", fontweight="bold")
+            ax.text(v - 0.4, yi, f"{v:.2f} %", va="center", ha="right", color=TEXT, fontweight="bold")
         ax.set_xlim(80, 100)
         ax.set_title(title)
         ax.grid(axis="y", visible=False)
@@ -113,7 +113,7 @@ def agreement(D: dict) -> None:
     a = D["comparison"]["agreement"]
     parts = [("Both correct", a["both_correct"], "#d9d9d9", TEXT),
              ("Only YOLO correct", a["only_yolo_correct"], YOLO_C, "white"),
-             ("Only ViT correct", a["only_vit_correct"], VIT_C, "white"),
+             ("Only ViT correct", a["only_vit_correct"], VIT_C, TEXT),
              ("Both wrong", a["both_wrong"], "#4d4d4d", "white")]
     n = a["images"]
     fig, (ax, ax2) = plt.subplots(2, 1, figsize=(12, 3.4), height_ratios=[1, 1.15])
@@ -247,7 +247,7 @@ def examples(D: dict) -> None:
             ax.text(0, -0.04, f"{mark(yv['pred'] == yv['true'])} YOLO: {yv['pred'] or 'no box'} ({yv['score']:.0%})",
                     transform=ax.transAxes, fontsize=8.5, va="top", color=YOLO_C)
             ax.text(0, -0.12, f"{mark(vv['pred'] == yv['true'])} ViT: {vv['pred']} ({vv['score']:.0%})",
-                    transform=ax.transAxes, fontsize=8.5, va="top", color="#c4541b")
+                    transform=ax.transAxes, fontsize=8.5, va="top", color="#007a62")
         axes[r, 0].text(-0.08, 0.5, title, transform=axes[r, 0].transAxes, rotation=90, ha="right",
                         va="center", fontsize=13, fontweight="bold")
     fig.suptitle("Random test images from each group (blue box = YOLO's best detection)",

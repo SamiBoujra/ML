@@ -18,7 +18,7 @@ Features
     (a folder of outputs/vit/ containing best.pt + test_metrics.json)
   * if the ViT run is missing, the app still works with YOLO alone
 
-Colour code (same as the result figures): YOLO = blue, ViT = orange.
+Colour code (same as the result figures): YOLO = blue, ViT = teal.
 
 Important: these are CLOSED-SET models. They only know the 195 Stanford Cars classes
 (mostly 1991-2012 models). Any car they see is forced into one of these classes, so a
@@ -36,9 +36,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 from PySide6.QtCore import QRectF, Qt, QThread, Signal
-from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QFrame,
-                               QGraphicsDropShadowEffect, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
+                               QHBoxLayout, QLabel, QLineEdit, QMainWindow,
                                QMessageBox, QProgressBar, QPushButton, QScrollArea, QSlider, QVBoxLayout,
                                QWidget)
 
@@ -49,8 +49,8 @@ CLASS_META_FILE = ROOT / "data" / "stanford_cars" / "annotations" / "test.json"
 IMAGE_FILTER = "Images (*.jpg *.jpeg *.png *.bmp *.webp)"
 
 # ---- design tokens ------------------------------------------------------------------------
-YOLO_HEX, VIT_HEX = "#257de0", "#f47230"
-BG, CARD, BORDER = "#f3f4f7", "#ffffff", "#e3e5ea"
+YOLO_HEX, VIT_HEX = "#257de0", "#00b894"
+BG, CARD, BORDER = "#e9ebee", "#ffffff", "#cfd3d9"
 TEXT, TEXT2, TEXT3 = "#191919", "#5f6470", "#9aa0ab"
 STATUS = {  # verdict badge: (background, text, icon)
     "agree": ("#e3f4e6", "#0b6b1d", "✓"),
@@ -64,29 +64,28 @@ FONT = "Segoe UI"
 STYLE = f"""
 QMainWindow, QDialog {{ background: {BG}; }}
 QWidget {{ font-family: '{FONT}'; font-size: 10pt; color: {TEXT}; }}
-QFrame#card {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 14px; }}
-QFrame#header {{ background: #14171f; }}
+QFrame#card {{ background: {CARD}; border: 1px solid {BORDER}; }}
+QFrame#header {{ background: #1d2127; border-bottom: 3px solid {YOLO_HEX}; }}
 QLabel#appTitle {{ color: white; font-size: 17pt; font-weight: 700; }}
 QLabel#appSubtitle {{ color: #aab1bf; font-size: 9.5pt; }}
 QLabel#cardTitle {{ font-size: 11pt; font-weight: 700; }}
 QLabel#muted {{ color: {TEXT2}; }}
 QLabel#faint {{ color: {TEXT3}; font-size: 9pt; }}
 QLabel#answer {{ font-size: 15pt; font-weight: 700; }}
-QLabel#chip {{ background: #eef0f4; color: {TEXT2}; border-radius: 9px; padding: 2px 9px; font-size: 9pt; }}
-QPushButton {{ background: white; border: 1px solid {BORDER}; border-radius: 9px; padding: 7px 16px; }}
+QLabel#tags {{ color: {TEXT2}; font-size: 9.5pt; }}
+QPushButton {{ background: white; border: 1px solid {BORDER}; padding: 7px 16px; }}
 QPushButton:hover {{ background: #f7f8fa; border-color: #c9ccd4; }}
 QPushButton:disabled {{ color: {TEXT3}; }}
 QPushButton#primary {{ background: {YOLO_HEX}; color: white; border: none; font-weight: 600; padding: 8px 20px; }}
 QPushButton#primary:hover {{ background: #1b6fd0; }}
 QPushButton#primary:disabled {{ background: #a9c8ef; }}
-QPushButton#ghost {{ background: transparent; color: #d6dbe5; border: 1px solid #3a4150; }}
-QPushButton#ghost:hover {{ background: #232836; }}
-QSlider::groove:horizontal {{ height: 4px; background: {BORDER}; border-radius: 2px; }}
-QSlider::sub-page:horizontal {{ background: {YOLO_HEX}; border-radius: 2px; }}
-QSlider::handle:horizontal {{ background: white; border: 2px solid {YOLO_HEX}; width: 14px; height: 14px;
-                              margin: -7px 0; border-radius: 9px; }}
-QProgressBar {{ background: #eef0f4; border: none; border-radius: 4px; height: 8px; }}
-QLineEdit {{ background: white; border: 1px solid {BORDER}; border-radius: 8px; padding: 6px 8px; }}
+QPushButton#ghost {{ background: transparent; color: #d6dbe5; border: 1px solid #4a515e; }}
+QPushButton#ghost:hover {{ background: #2a2f37; }}
+QSlider::groove:horizontal {{ height: 4px; background: {BORDER}; }}
+QSlider::sub-page:horizontal {{ background: {YOLO_HEX}; }}
+QSlider::handle:horizontal {{ background: {YOLO_HEX}; width: 8px; margin: -7px 0; }}
+QProgressBar {{ background: #e6e8ec; border: none; height: 8px; }}
+QLineEdit {{ background: white; border: 1px solid {BORDER}; padding: 6px 8px; }}
 QScrollArea, QScrollArea > QWidget > QWidget, QWidget#rightPanel {{ border: none; background: {BG}; }}
 QStatusBar {{ background: {CARD}; color: {TEXT2}; border-top: 1px solid {BORDER}; }}
 """
@@ -170,9 +169,6 @@ class Worker(QThread):
 def card() -> tuple[QFrame, QVBoxLayout]:
     frame = QFrame()
     frame.setObjectName("card")
-    shadow = QGraphicsDropShadowEffect(blurRadius=24, xOffset=0, yOffset=3)
-    shadow.setColor(QColor(20, 23, 31, 28))
-    frame.setGraphicsEffect(shadow)
     lay = QVBoxLayout(frame)
     lay.setContentsMargins(18, 16, 18, 16)
     lay.setSpacing(10)
@@ -215,7 +211,7 @@ class ScoreRow(QWidget):
         bar.setFixedHeight(7)
         c = QColor(color)
         fill = color if strong else f"rgba({c.red()}, {c.green()}, {c.blue()}, 110)"
-        bar.setStyleSheet(f"QProgressBar::chunk {{ background: {fill}; border-radius: 3px; }}")
+        bar.setStyleSheet(f"QProgressBar::chunk {{ background: {fill}; }}")
         lay.addLayout(top)
         if sub:
             lay.addWidget(label(sub, "faint"))
@@ -233,10 +229,9 @@ class ImageView(QLabel):
         self._empty()
 
     def _empty(self) -> None:
-        self.setText("<div style='font-size:34pt; color:#c3c8d2'>⬆</div>"
-                     "<div style='font-size:13pt; font-weight:600; color:#5f6470'>Drop a car photo here</div>"
+        self.setText("<div style='font-size:13pt; font-weight:600; color:#5f6470'>Drop a car photo here</div>"
                      "<div style='color:#9aa0ab'>or click “Open image” · JPG, PNG, BMP, WEBP</div>")
-        self.setStyleSheet(f"QLabel {{ border: 2px dashed #cfd3db; border-radius: 12px; background: #fafbfc; }}")
+        self.setStyleSheet("QLabel { border: 1px dashed #aeb4bd; background: #f6f7f9; }")
 
     def set_pixmap(self, pixmap: QPixmap) -> None:
         self._pixmap = pixmap
@@ -250,17 +245,7 @@ class ImageView(QLabel):
     def _rescale(self) -> None:
         if not self._pixmap:
             return
-        scaled = self._pixmap.scaled(self.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation)
-        rounded = QPixmap(scaled.size())
-        rounded.fill(Qt.transparent)
-        p = QPainter(rounded)
-        p.setRenderHint(QPainter.Antialiasing)
-        path = QPainterPath()
-        path.addRoundedRect(QRectF(rounded.rect()), 10, 10)
-        p.setClipPath(path)
-        p.drawPixmap(0, 0, scaled)
-        p.end()
-        self.setPixmap(rounded)
+        self.setPixmap(self._pixmap.scaled(self.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation))
 
 
 class ModelsDialog(QDialog):
@@ -358,7 +343,7 @@ class MainWindow(QMainWindow):
         # right: verdict + model cards
         self.verdict_card, vl = card()
         self.verdict_badge = label()
-        self.verdict_badge.setAlignment(Qt.AlignCenter)
+        self.verdict_badge.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         self.verdict_text = label("Open an image to compare the two models.", "muted", True)
         vl.addWidget(label("Verdict", "cardTitle"))
         vl.addWidget(self.verdict_badge)
@@ -407,8 +392,8 @@ class MainWindow(QMainWindow):
         frame, lay = card()
         head = QHBoxLayout()
         dot = QLabel()
-        dot.setFixedSize(12, 12)
-        dot.setStyleSheet(f"background: {color}; border-radius: 6px;")
+        dot.setFixedSize(10, 10)
+        dot.setStyleSheet(f"background: {color};")
         head.addWidget(dot)
         head.addWidget(label(title, "cardTitle"))
         head.addStretch(1)
@@ -417,7 +402,7 @@ class MainWindow(QMainWindow):
         body = QVBoxLayout()
         body.setSpacing(8)
         lay.addLayout(body)
-        frame.setStyleSheet(f"QFrame#card {{ border-left: 4px solid {color}; }}")
+        frame.setStyleSheet(f"QFrame#card {{ border-top: 3px solid {color}; }}")
         return frame, body
 
     def _placeholder(self, body, text: str = "No prediction yet") -> None:
@@ -427,20 +412,13 @@ class MainWindow(QMainWindow):
     def _set_badge(self, kind: str, text: str) -> None:
         bg, fg, icon = STATUS[kind]
         self.verdict_badge.setText(f"{icon}  {text}")
-        self.verdict_badge.setStyleSheet(f"background: {bg}; color: {fg}; border-radius: 10px; padding: 10px; "
-                                         f"font-size: 12.5pt; font-weight: 700;")
+        self.verdict_badge.setStyleSheet(f"background: {bg}; color: {fg}; border-left: 4px solid {fg}; "
+                                         f"padding: 9px 12px; font-size: 12.5pt; font-weight: 700;")
 
     def _chips(self, name: str) -> QWidget:
         m = self.meta.get(name, {})
-        w = QWidget()
-        row = QHBoxLayout(w)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(6)
-        for v in (m.get("make"), m.get("country"), m.get("body_coarse"), m.get("year")):
-            if v:
-                row.addWidget(label(str(v), "chip"))
-        row.addStretch(1)
-        return w
+        parts = [str(v) for v in (m.get("make"), m.get("country"), m.get("body_coarse"), m.get("year")) if v]
+        return label("   |   ".join(parts), "tags")
 
     # ------------------------------------------------------------------------ models
     def edit_models(self) -> None:
@@ -617,7 +595,7 @@ class MainWindow(QMainWindow):
             else:
                 pen = QPen(blue, thick)
             p.setPen(pen)
-            p.drawRoundedRect(QRectF(x0, y0, x1 - x0, y1 - y0), thick * 2, thick * 2)
+            p.drawRect(QRectF(x0, y0, x1 - x0, y1 - y0))
             if rank == 0:
                 text = f"{self.model.names[int(classes[rank])]}  {scores[rank]:.0%}"
                 # largest font (in image pixels) whose label still fits inside the image
@@ -637,9 +615,7 @@ class MainWindow(QMainWindow):
                 if y < 0:   # no room above the box: put the label inside its top edge
                     y = int(y0) + thick
                 rect.moveTopLeft(QRectF(x, y, 0, 0).topLeft().toPoint())
-                path = QPainterPath()
-                path.addRoundedRect(QRectF(rect), 6, 6)
-                p.fillPath(path, blue)
+                p.fillRect(rect, blue)
                 p.setPen(QColor("white"))
                 p.drawText(rect, Qt.AlignCenter, text)
         p.end()
