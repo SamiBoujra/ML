@@ -77,3 +77,12 @@ def test_wilson_and_mcnemar():
     t = mcnemar(a, b)
     assert (t["only_a"], t["only_b"]) == (10, 2)
     assert t["p_exact"] == pytest.approx(2 * sum(math.comb(12, i) for i in range(3)) / 2 ** 12)
+
+
+def test_fast_macro_f1_matches_full_computation():
+    rng = np.random.default_rng(1)
+    S, y = rng.random((500, 12)), rng.integers(0, 12, 500)
+    valid = rng.random(500) > 0.05
+    from cardetector.evaluation import macro_f1, predictions
+    full = classification_metrics(S, y, np.arange(12), valid)["macro_f1"]
+    assert macro_f1(predictions(S, valid), y, 12) == pytest.approx(full)

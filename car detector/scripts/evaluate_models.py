@@ -35,7 +35,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from cardetector.duplicates import duplicated_test_files
-from cardetector.evaluation import (bootstrap_ci, classification_metrics, confusion_matrix, fit_temperature, logit,
+from cardetector.evaluation import (bootstrap_ci, classification_metrics, confusion_matrix, fit_temperature, logit, macro_f1,
                                     mcnemar, per_class_scores, predictions, probabilistic_metrics, reliability,
                                     softmax, topk_hits, wilson, with_abstentions)
 
@@ -116,12 +116,12 @@ def main() -> None:
         r = {"temperature_from_val": T}
         for s, mask in subsets.items():
             yy, rank, valid = y[mask], d["rank"][mask], d["valid"][mask]
-            cm_fn = lambda idx: classification_metrics(rank[idx], yy[idx], make_of, valid[idx])
             met = classification_metrics(rank, yy, make_of, valid)
             n = int(mask.sum())
             met["top1_wilson95"] = wilson(round(met["top1"] * n), n)
             met["top5_wilson95"] = wilson(round(met["top5"] * n), n)
-            met["macro_f1_bootstrap95"] = bootstrap_ci(lambda i: cm_fn(i)["macro_f1"], n, N_BOOT // 4, SEED)
+            pred = predictions(rank, valid)               # computed once; the bootstrap only re-counts
+            met["macro_f1_bootstrap95"] = bootstrap_ci(lambda i: macro_f1(pred[i], yy[i], C), n, N_BOOT, SEED)
             met["uncalibrated_T1"] = {k: x for k, x in probabilistic_metrics(P1[mask], yy, BINS).items() if k != "reliability"}
             met["temperature_scaled"] = {k: x for k, x in probabilistic_metrics(PT[mask], yy, BINS).items() if k != "reliability"}
             if "raw_conf" in d:

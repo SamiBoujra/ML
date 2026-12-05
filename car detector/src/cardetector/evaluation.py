@@ -73,6 +73,18 @@ def per_class_scores(cm: np.ndarray) -> dict[str, np.ndarray]:
     return {"precision": precision, "recall": recall, "f1": f1, "support": support}
 
 
+def macro_f1(pred: np.ndarray, y: np.ndarray, num_classes: int) -> float:
+    """Macro F1 from predictions only (fast: per-class counts, no confusion matrix); used by the bootstrap.
+    Same convention as per_class_scores: zero division -> 0, average over classes present in y."""
+    C = num_classes
+    tp = np.bincount(y[pred == y], minlength=C).astype(float)
+    predicted = np.bincount(pred[pred >= 0], minlength=C).astype(float)
+    support = np.bincount(y, minlength=C).astype(float)
+    denom = predicted + support                       # F1 = 2 TP / (TP + FP + TP + FN)
+    f1 = np.divide(2 * tp, denom, out=np.zeros(C), where=denom > 0)
+    return float(f1[support > 0].mean())
+
+
 def classification_metrics(scores: np.ndarray, y: np.ndarray, make_of_class: np.ndarray,
                            valid: np.ndarray | None = None) -> dict:
     C = scores.shape[1]
