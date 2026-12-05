@@ -15,13 +15,15 @@ I also wrote a small desktop app that runs both models on any photo. Everything 
 
 ## Results
 
-Both models use the same split: 15 % of the training images are held out for validation (seed 0). I picked the best epoch on validation and evaluated each final model only once on the 8,000 test images. There is one car per test image, so I can score both models as classifiers. For YOLO, the prediction is the class of its highest-scoring box (no box = wrong).
+Both models use the same split: 15 % of the training images are held out for validation (seed 0). I picked the best epoch on validation and evaluated each final model on the 8,000 test images. There is one car per test image, so I can score both models as classifiers. For YOLO, the prediction is the class of its highest-scoring box (no box = wrong), and its top-5 ranks the class scores of that same box. All metrics come from one evaluation script ([docs/phase1_evaluation.md](docs/phase1_evaluation.md)).
 
-| model | params (M) | top-1 % | top-5 % | brand % | box AP | ms / image | train time (h) | epochs |
+| model | params (M) | top-1 % | top-5 % | brand % | box AP | ms / image (end-to-end) | train time (h) | epochs |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| YOLO11s (640 px) | 9.5 | **92.45** | 93.88 | 96.89 | 86.4 | 11.2 | 6.06 | 80 |
-| ViT-B/16 (224 px, first run) | 85.9 | 85.97 | 96.54 | 92.46 | - | 5.7 | 3.75 | 20 |
-| ViT-B/16 (384 px, improved) | 86.2 | 91.44 | **98.75** | **97.04** | - | 5.2 | 0.90 | 30 |
+| YOLO11s (640 px) | 9.5 | **92.45** | **98.84** | 96.89 | 86.4 | **10.1** | 6.06 | 80 |
+| ViT-B/16 (224 px, first run) | 85.9 | 85.97 | 96.53 | 92.46 | - | - | 3.75 | 20 |
+| ViT-B/16 (384 px, improved) | 86.2 | 91.44 | 98.79 | **97.00** | - | 18.9 | 0.90 | 30 |
+
+ms / image: from JPEG bytes to the final answer, batch 1, median over 300 test images, each model in its fastest precision (YOLO fp32, ViT bf16), measured with the same protocol ([results/phase1/latency.md](results/phase1/latency.md)).
 
 ![Accuracy of the three models](results/figures/model_comparison.png)
 
@@ -39,8 +41,8 @@ Both models use the same split: 15 % of the training images are held out for val
 
 What I take from this:
 
-- YOLO is a bit better on top-1 and the difference is significant (McNemar test on the 591 images where only one model is right: chi2 = 10.83, p = 0.001). It does this with 9x fewer parameters. My guess is that it helps to localise the car first and to see it at 640 px.
-- The ViT is better on top-5 and on the brand. When it is wrong it usually stays close: 65 % of its errors still have the right brand, vs 59 % for YOLO. YOLO's top-5 is limited because it rarely outputs 5 different classes.
+- YOLO is a bit better on top-1 and the difference is significant (McNemar test on the 591 images where only one model is right: chi2 = 10.83, p = 0.001). It does this with 9x fewer parameters, and it is about 2x faster end to end. My guess is that it helps to localise the car first and to see it at 640 px.
+- Top-3 and top-5 are the same for both models (98.8 % top-5): when one is wrong, the right answer is almost always its 2nd or 3rd choice. (An earlier version of this README said the ViT was better at top-5; that came from counting YOLO's different boxes as guesses, which is not comparable.) Most errors across brands are the same vehicle sold under two names: Chevrolet Express / GMC Savana, Dodge / Mercedes-Benz Sprinter.
 - They don't make the same mistakes. If I could always pick the right one I would get 95.6 % top-1, so combining them (YOLO to find the car, ViT to classify the crop) should help. I haven't tried it yet.
 - When both are wrong, they often give the same wrong class (226 of 349). These are probably near-identical classes (same car, different year) or labelling errors, but I haven't checked them one by one.
 
@@ -76,7 +78,8 @@ This gave 91.44 %. Since I changed everything together, I can't say which change
 
 ### Limitations
 
-- The speed numbers are not measured the same way. For the ViT it is only the forward pass (bf16, image already preprocessed). For YOLO it is the full `predict()` in fp32 with preprocessing and NMS.
+- 41 test images are the same photo as a training or another test image, almost always with a different label. Without them, both models gain about 0.3 points and YOLO's lead is unchanged ([docs/technical_audit.md](docs/technical_audit.md)).
+- The dataset copy has 195 of the 196 official classes, so the numbers are not directly comparable with published Stanford Cars results.
 - The first ViT run was much slower per epoch than the second one (674 s vs 107 s) even with smaller images. I think the laptop was in a power-saving state, so that training time is not meaningful.
 - Each result comes from a single run (one seed).
 
@@ -102,6 +105,9 @@ src/cardetector/          shared code
     detector.py               YOLO wrapper used for evaluation
     inference.py              runs the detector on a dataset, with timing
     metrics.py                box AP (pycocotools), precision / recall
+    evaluation.py             classification metrics, calibration, confidence intervals, McNemar
+    models.py                 loads both models for evaluation (YOLO with its per-class scores)
+    duplicates.py             test images that duplicate another photo
     env.py                    logging, software versions
 scripts/                  in the order I run them
     prepare_dataset.py        parquet files -> images + COCO annotations
@@ -113,9 +119,16 @@ scripts/                  in the order I run them
     train_vit.py              fine-tune ViT-B/16
     compare_models.py         comparison table, agreement, McNemar test
     make_figures.py           the figures in results/figures/
+    audit_dataset.py          dataset checks: counts, splits, duplicates, boxes, labels
+    audit_results.py          re-checks the reported results from the saved predictions
+    export_predictions.py     runs every model once, saves logits / scores / features
+    evaluate_models.py        same metrics for every model (results/phase1/)
+    benchmark_latency.py      latency and throughput, same protocol for both models
+docs/                     audit, research roadmap, evaluation method
 app/car_detector_app.py   desktop app (PySide6)
 results/figures/          figures
 results/data/             metrics and training histories (JSON / CSV)
+results/audit/, phase1/   audit and evaluation outputs
 tests/                    unit tests
 ```
 

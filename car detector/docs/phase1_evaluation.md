@@ -147,3 +147,94 @@ From the 20-image check run: at batch 1, both models spend part of the time with
 * the last lines printed by `export_predictions.py`: the number of images where YOLO's top box before and after NMS agree, for test and val
 
 I will interpret the results only after seeing them. Phase 2 starts only after that.
+
+## 7. Results (run of 5 December 2026)
+
+Full tables: [results/phase1/metrics.md](../results/phase1/metrics.md) and [results/phase1/latency.md](../results/phase1/latency.md).
+
+**Sanity check.** On all 8,000 test images, the YOLO box chosen before NMS is the same box `predict()` returns, and the top-1 numbers reproduce the earlier ones exactly: 92.45 % and 91.44 %.
+
+### Accuracy
+
+| | YOLO11s | ViT-B/16 384 | ViT-B/16 224 |
+|---|---:|---:|---:|
+| top-1, full | 92.45 | 91.44 | 85.97 |
+| top-1, clean (7,959 images) | 92.73 | 91.77 | 86.29 |
+| top-3 | 98.12 | 98.02 | 94.97 |
+| top-5 | **98.84** | 98.79 | 96.53 |
+| macro F1 | 92.29 | 91.30 | 85.90 |
+| brand | 96.89 | 97.00 | 92.46 |
+
+1. **The old top-5 conclusion was an artefact of the definition.**
+   * With the old definition (distinct classes among YOLO's boxes), YOLO's top-5 was 93.88 %. With a proper ranking of the classes of its best box, it is 98.84 %, the same as the ViT (98.79 %). Top-3 is also equal.
+   * So the two models differ only in which class they rank first. When YOLO is wrong, the right answer is almost always its 2nd or 3rd choice, as it is for the ViT.
+2. **YOLO's top-1 lead holds on the clean test set:**
+   * +0.95 points, paired 95 % CI [+0.36, +1.55], McNemar p = 0.002;
+   * on the full set, +1.01 points.
+
+   As in Phase 0, this is a statement about these two checkpoints, not about the two training recipes, because each model was trained with a single seed.
+3. **Removing the 41 duplicated test images raises every model by about 0.3 points.** Those images are mostly label conflicts, so the models are penalised on them for a labelling problem.
+4. **Balanced accuracy and macro F1 are within 0.2 points of top-1.** The test set is close to balanced, and no group of classes is being sacrificed. Per-class values are in `per_class.csv`.
+5. **Brand errors are mainly badge-engineered twins**, the same vehicle sold under two brands:
+
+   | true class | predicted class | YOLO | ViT |
+   |---|---|---:|---:|
+   | Chevrolet Express Van | GMC Savana Van | 14 | 9 |
+   | Dodge Sprinter Cargo Van | Mercedes-Benz Sprinter Van | 13 | 11 |
+   | GMC Savana Van | Chevrolet Express (Cargo) Van | 12 | 10 |
+
+   The difference is mostly the badge and grille, so brand accuracy partly measures whether the model can read the badge.
+
+### Calibration
+
+| | T fitted on val | ECE at T = 1 | ECE after T | NLL after T | Brier after T |
+|---|---:|---:|---:|---:|---:|
+| YOLO11s | 1.60 | 5.4 % | 1.7 % | **0.292** | **0.116** |
+| ViT-B/16 384 | 0.57 | 23.4 % | 2.0 % | 0.347 | 0.135 |
+
+* **The ViT is strongly under-confident** (T < 1). The reliability curve lies above the diagonal: at 50 % confidence it is right about 87 % of the time. This was expected from training with label smoothing (0.1) and MixUp/CutMix, which explicitly penalise confident outputs.
+* **YOLO's softmax(logit(s)) is over-confident** (T > 1).
+* YOLO's raw box score, used directly as a confidence, is already reasonable: ECE 2.5 %.
+* **A single temperature fitted on 1,215 validation images brings both models to an ECE of about 2 %.** This is the condition for Phase 2: fusing or comparing the two models' probabilities is only meaningful after this step.
+* After calibration, YOLO's probabilities are also better as probabilities (lower NLL and Brier score), not only its top-1.
+* Limitation: ECE uses 15 bins, and most images sit above 0.9 confidence. Differences of a few tenths of a point between models are not meaningful.
+
+### YOLO's boxes as a signal
+
+* Only 2 images have no box at all.
+* 82 images have no box with score ≥ 0.25. An app using Ultralytics' default threshold would show nothing for these.
+* **268 images have more than one box with score ≥ 0.25, and YOLO's top-1 on them is only 63.8 %**, compared with 92.45 % overall. Several confident boxes, usually the same car labelled as different classes, signal an uncertain image.
+
+  This is an observation on hard images, not a causal claim, but it is a free uncertainty signal for the adaptive architecture (E) of Phase 2.
+
+### Latency (300 images, batch 1, same protocol for both)
+
+| | YOLO11s fp32 | YOLO11s fp16 | ViT fp32 | ViT fp16 | ViT bf16 |
+|---|---:|---:|---:|---:|---:|
+| end-to-end, median (ms) | **10.1** | 14.1 | 20.8 | 20.1 | 18.9 |
+| end-to-end, P95 (ms) | 15.8 | 22.8 | 31.5 | 31.2 | 31.5 |
+| forward pass only, median (ms) | 7.4 | 10.5 | 15.9 | 15.6 | 12.2 |
+| throughput, batch 8 (images/s) | 235 | **449** | 74 | 240 | 244 |
+| peak memory, batch 1 (MB) | 127 | 110 | 384 | 558 | 559 |
+
+1. **The README's speed statement was reversed by the protocol, not by the models.**
+   * Before, the ViT's 5.2 ms was a bf16 forward pass on a ready tensor, and YOLO's 11.2 ms was its whole pipeline.
+   * End to end, under identical conditions, **YOLO is about 2× faster at batch 1** (10.1 vs 18.9 ms in each model's best precision) and about 2× faster in batched throughput (449 vs 244 images/s).
+   * The ViT also needs 3–5× more GPU memory.
+2. **At batch 1 the ViT's fp16/bf16 forward pass (12–16 ms) is twice as slow as in a continuous loop.** The batch-1 throughput row gives 5.8–6.8 ms per image.
+   * In fp32, where the GPU is the bottleneck, the two agree (15.9 ms vs 63 images/s, i.e. 15.9 ms).
+   * Likely reasons:
+     * In the per-image pipeline, every stage waits for the GPU, so the CPU can no longer queue kernels while the GPU computes.
+     * The driver lowers the GPU's performance state when it idles between images. `latency.json` shows P-states P2/P4 after the ViT runs, P0 after YOLO.
+
+     This is an explanation consistent with the data, not a tested one. Testing it would mean fixing the GPU clock or using CUDA graphs (Phase 7).
+3. **fp16 slows YOLO11s down at batch 1** (7.4 → 10.5 ms forward) **but doubles its batched throughput.**
+   * At batch 1, a 9.5 M-parameter network is limited by kernel launches, not by arithmetic, so halving the arithmetic does not help.
+   * At batch 8 the arithmetic dominates again.
+4. **ViT preprocessing (2.6 ms) costs 4× YOLO's (0.6 ms).** That is the PIL resize to 384 vs OpenCV's letterbox, an implementation choice rather than a property of the model.
+5. The GPU warmed from 50 to 81 °C during the benchmark. The configurations were run in a fixed order, and the later ones (the ViT) ran hotter. The clock stayed between 2.3 and 2.7 GHz, so throttling was moderate, but a second run in the reverse order would make the comparison stronger.
+
+### What this changes in the roadmap
+
+* Phase 2 can start: the probabilities are calibrated on val, and there are three uncertainty signals per model (top probability, margin, number of confident boxes).
+* The badge-engineered twins should be listed as a separate error category in the Phase 2 failure analysis.
