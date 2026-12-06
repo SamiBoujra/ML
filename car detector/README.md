@@ -43,7 +43,7 @@ What I take from this:
 
 - YOLO is a bit better on top-1 and the difference is significant (McNemar test on the 591 images where only one model is right: chi2 = 10.83, p = 0.001). It does this with 9x fewer parameters, and it is about 2x faster end to end. My guess is that it helps to localise the car first and to see it at 640 px.
 - Top-3 and top-5 are the same for both models (98.8 % top-5): when one is wrong, the right answer is almost always its 2nd or 3rd choice. (An earlier version of this README said the ViT was better at top-5; that came from counting YOLO's different boxes as guesses, which is not comparable.) Most errors across brands are the same vehicle sold under two names: Chevrolet Express / GMC Savana, Dodge / Mercedes-Benz Sprinter.
-- They don't make the same mistakes. If I could always pick the right one I would get 95.6 % top-1, so combining them (YOLO to find the car, ViT to classify the crop) should help. I haven't tried it yet.
+- They don't make the same mistakes, so I combined them ([docs/phase2_hybrid.md](docs/phase2_hybrid.md)). Multiplying their calibrated probabilities gives **94.2 % top-1** (+1.8 points over YOLO). Running the ViT only on the 10 % of images where YOLO is unsure keeps 94.0 % at about 12 ms per image. Giving the ViT YOLO's crop instead of the full image helps it by 1 point; the true boxes do no better than YOLO's, so finding the car is not the hard part.
 - When both are wrong, they often give the same wrong class (226 of 349). These are probably near-identical classes (same car, different year) or labelling errors, but I haven't checked them one by one.
 
 ### Examples

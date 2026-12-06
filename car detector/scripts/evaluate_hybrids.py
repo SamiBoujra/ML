@@ -125,7 +125,7 @@ def main() -> None:
     t_yolo = lat["YOLO11s fp32"]["e2e"]["median"]
     vb = lat["ViT-B/16 384 bf16"]
     t_vit_net = vb["pre"]["median"] + vb["fwd"]["median"] + vb["post"]["median"]
-    t_vit = vb["decode"]["median"] + t_vit_net
+    t_vit = vb["e2e"]["median"]                        # measured end-to-end (a sum of stage medians underestimates it)
     crop_t = json.loads((ROI / "crop_time.json").read_text())
 
     # E: YOLO first, ViT + log-linear fusion only when YOLO is unsure
@@ -162,8 +162,8 @@ def main() -> None:
         systems[k] = (Pt[k], None, t_yolo + crop_t[k.split()[-1]] + t_vit_net)
     for k in [f"C gt {v}" for v in VARIANTS]:
         systems[k + " (oracle)"] = (Pt[k], None, None)
-    for k, (_, P, _) in fus.items():
-        systems[k] = (P, None, t_yolo + t_vit)
+    for k, (_, P, _) in fus.items():   # fusion with C reuses C's ViT pass on the crop: same cost as C
+        systems[k] = (P, None, systems[best_c][2] if best_c in k else t_yolo + t_vit)
     systems[f"E adaptive ({best_sig})"] = (P_E, test["valid"] | call_t, t_yolo + call_t.mean() * t_vit)
 
     dup = duplicated_test_files(ROOT / "results" / "audit" / "near_duplicates.csv")
@@ -303,7 +303,8 @@ def plot_roi(rep: dict) -> None:
     for k, c, lab in (("B ViT-B/16 384", C_VIT, "ViT, full image"), ("A YOLO11s", C_YOLO, "YOLO alone")):
         v = 100 * s[k]["full"]["top1"]
         ax.axhline(v, color=c, lw=1.5, ls="--")
-        ax.text(len(VARIANTS) - 0.45, v + 0.1, f"{lab} {v:.2f}", color="#444444", fontsize=8, ha="right")
+        ax.text(1.5, v + 0.06, f"{lab} {v:.2f}", color="#444444", fontsize=8, ha="center", va="bottom",
+                bbox=dict(facecolor="white", edgecolor="none", pad=1))
     refs = [100 * s[k]["full"]["top1"] for k in ("A YOLO11s", "B ViT-B/16 384")]
     ax.set_ylim(min(yb + gb + refs) - 2, max(yb + gb + refs) + 1.2)
     ax.set_xticks(x, ["tight crop", "crop +10 %", "crop +20 %", "letterbox +10 %", "background\nmasked +10 %"])
@@ -345,12 +346,12 @@ def plot_adaptive(curves, points, rep) -> None:
     a, d = rep["systems"]["A YOLO11s"]["full"]["top1"], rep["systems"]["D log-linear A+B"]["full"]["top1"]
     ax.axhline(100 * a, color=C_YOLO, ls="--", lw=1)
     ax.axhline(100 * d, color=C_VIT, ls="--", lw=1)
-    ax.text(100, 100 * a - 0.15, "YOLO alone", ha="right", va="top", fontsize=8, color="#444444")
-    ax.text(100, 100 * d + 0.08, "always fuse (D)", ha="right", va="bottom", fontsize=8, color="#444444")
+    ax.text(50, 100 * a + 0.03, "YOLO alone", ha="center", va="bottom", fontsize=8, color="#444444")
+    ax.text(50, 100 * d + 0.03, "always fuse (D)", ha="center", va="bottom", fontsize=8, color="#444444")
     ax.set_xlabel("share of test images sent to the ViT (%)")
     ax.set_ylabel("top-1 accuracy, test (%)")
     ax.set_title("E: YOLO first, ViT only when YOLO is unsure (dots: thresholds chosen on val)")
-    ax.legend(loc="lower right", fontsize=8)
+    ax.legend(loc="center right", fontsize=8)
     fig.savefig(OUT / "adaptive.png", dpi=150)
     plt.close(fig)
 
