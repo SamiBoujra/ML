@@ -137,8 +137,8 @@ tests/                    unit tests
 ## How to run
 
 ```bash
-git clone https://github.com/SamiBoujra/ML.git
-cd "ML/car detector"
+git clone https://github.com/SamiBoujra/car-detection.git
+cd car-detection
 python -m venv .venv
 .venv\Scripts\activate            # Linux: source .venv/bin/activate
 pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu130
